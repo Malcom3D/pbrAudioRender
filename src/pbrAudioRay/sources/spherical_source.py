@@ -29,5 +29,5 @@ class SphericalSource:
     """
     Spherical source with directional orientation
     """
-    entity_manager: EntityManager
+#    entity_manager: EntityManager
     idx: int

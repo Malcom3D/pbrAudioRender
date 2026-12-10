@@ -36,7 +36,6 @@ from ..lib.geometry_data import GeometryData
 from ..lib.medium_properties import MediumProperties
 from ..lib.material_properties import MaterialProperties
 
-
 from ..lib.ambisonic_ir_interpolator import AmbisonicIRInterpolator
 
 from ..sources.spherical_source import SphericalSource
@@ -100,7 +99,8 @@ class AcousticEngine:
             'PLANE': PlanarSource
         }
         if 'SourceConfig' in str(type(config)) and config.type in source_map:
-            source = source_map.get(config.type)(self.entity_manager, config.idx)
+#            source = source_map.get(config.type)(self.entity_manager, config.idx)
+            source = source_map.get(config.type)(config.idx)
             self.entity_manager.register('sources', source)
 
     @delayed
