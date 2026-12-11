@@ -63,7 +63,7 @@ class AmbisonicTimeVaryingConvolver:
             # Use memory mapping for large files
             ir_data, sr = sf.read(f"{ir_path}/{filename}", always_2d=True)
             self.max_ir_length = max(self.max_ir_length, ir_data.shape[0])
-        self.bands_irs.append(ir_data)
+            self.bands_irs.append(ir_data)
         
         # Pad all IRs to same length for vectorized processing
         self._pad_irs_to_uniform_length()
