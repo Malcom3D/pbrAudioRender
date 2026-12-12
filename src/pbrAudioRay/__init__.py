@@ -36,7 +36,7 @@ from .outputs.omnidirectional_output import OmnidirectionalOutput
 from .outputs.ambisonic_output import AmbisonicOutput
 from .outputs.cardioid_output import CardioidOutput
 from .outputs.figure8_output import Figure8Output
-from .renderer.renderer_engine import AmbisonicPostProcessEngine
+from .renderer.renderer_engine import RendererEngine
 from .lib.acoustic_object import AcousticObject
 from .lib.ambisonic_to_stereo_hrtf import AmbisonicToStereoHRTF
 from .lib.ray_data import RayData
@@ -65,7 +65,7 @@ __all__ = [
     'AmbisonicOutput',
     'CardioidOutput',
     'Figure8Output',
-    'AmbisonicPostProcessEngine',
+    'RendererEngine',
     'AcousticEngine',
     'AcousticObject',
     'AmbisonicToStereoHRTF',
