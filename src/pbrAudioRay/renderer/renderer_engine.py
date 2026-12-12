@@ -158,7 +158,7 @@ class RendererEngine:
 
             else:
                 # Get stereo configuration
-                stereo_format = int(config.system.stereo_format)
+                stereo_format = config.system.stereo_format
 
                 # Generate standard speaker arrangement
                 speaker_positions, num_speakers, _, _ = self._get_speaker_positions(stereo_format)
@@ -191,13 +191,14 @@ class RendererEngine:
         """
         Save stereo track
         """
-        if decoded_audio.ndim != 2 or decoded_audio.shape[1] != 2:
-            raise ValueError("Input must be a 2-channel audio file")
+        config = self.entity_manager.get('config')
+        if decoded_audio.ndim != 2 or decoded_audio.shape[0] != 2:
+            raise ValueError("Input must be a 2-channel audio file but own", decoded_audio.ndim)
 
         if normalize:
-            max_val = np.max(np.abs(stereo))
+            max_val = np.max(np.abs(decoded_audio))
             if max_val > 0:
-                stereo = stereo / max_val
+                stereo = decoded_audio / max_val
 
         # Save as WAV
         output_file = os.path.join(output_path, f"{track_name}_stereo.wav")
@@ -217,7 +218,7 @@ class RendererEngine:
         else:
             subtype = 'FLOAT'
 
-        sf.write(output_file, stereo, sample_rate, subtype=subtype)
+        sf.write(output_file, stereo.T, sample_rate, subtype=subtype)
 
         debug_print(f"Saved stereo WAV: {output_file}")
 
@@ -439,7 +440,7 @@ class RendererEngine:
 
         Returns dict with speaker index -> audio array
         """
-        decoded = {}
+        decoded = []
 
         for i, (azimuth, elevation, is_lfe) in enumerate(speaker_positions):
             # Decode for this speaker position
@@ -449,9 +450,10 @@ class RendererEngine:
             if is_lfe:
                 audio = self._apply_lfe_filter(audio, decoder.sample_rate)
 
-            decoded[i] = audio
+#            decoded[i] = audio
+            decoded.append(audio)
 
-        return decoded
+        return np.array(decoded)
 
     def _apply_lfe_filter(self, audio, sample_rate):
         """
