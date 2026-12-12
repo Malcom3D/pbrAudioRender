@@ -155,6 +155,8 @@ class AcousticEngine:
         ir_results = compute(*ir_tasks)
 
     def _renderer(self):
+        config = self.entity_manager.get('config')
+        debug_print('Renderer for', config.system.output_format, 'started')
         from ..renderer.renderer_engine import RendererEngine
         renderer_engine = RendererEngine(self.entity_manager)
         renderer_engine.process()
