@@ -158,7 +158,7 @@ class RendererEngine:
 
             else:
                 # Get stereo configuration
-                stereo_format = config.system.stereo_format
+                stereo_format = int(config.system.stereo_format)
 
                 # Generate standard speaker arrangement
                 speaker_positions, num_speakers, _, _ = self._get_speaker_positions(stereo_format)
