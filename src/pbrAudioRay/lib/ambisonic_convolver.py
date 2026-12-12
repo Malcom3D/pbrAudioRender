@@ -96,16 +96,21 @@ class AmbisonicTimeVaryingConvolver:
                 ir = ir_sequence[frame_idx][:,ch]
                 convolved = fftconvolve(audio_block, ir, mode='full')
                 if not (end_sample == audio_length) or not (frame_idx == (n_frames -1) and (end_sample + self.hop_size) < audio_length):
-                    fade_start = int(end_sample-(self.hop_size/2))
-                    convolved[fade_start:end_sample] *= fade_out
-                    conv_end = end_sample
-                else:
-                    conv_end = output_length
+                    fadeout_stop = convolved.shape[0] - 1
+                    fadeout_start = int(fadeout_stop-(self.hop_size/2))
+                    convolved[fadeout_start:fadeout_stop] *= fade_out
+
                 if start_sample > 0:
-                    fade_end = int(start_sample+(self.hop_size/2))
-                    convolved[start_sample:fade_end] *= fade_in
-                conv_end = int(convolved.shape[0] + start_sample)
-                self.output_buffer[start_sample:conv_end, ch] += convolved.astype(np.float64)
+                    fadein_start = 0
+                    fadein_stop = int(self.hop_size/2)
+                    convolved[fadein_start:fadein_stop] *= fade_in
+                
+                out_end = int(convolved.shape[0] + start_sample)
+                if out_end > output_length:
+                    conv_end = convolved.shape[0] - (out_end - output_length)
+                    out_end = output_length
+                    convolved = convolved[:conv_end]
+                self.output_buffer[start_sample:out_end, ch] += convolved.astype(np.float64)
 
     def convolve(self, audio_data: np.ndarray) -> np.ndarray:
         """
