@@ -142,7 +142,7 @@ class AcousticEngine:
 
         self.render()
         if not config.system.output_format == 'AMBISONIC':
-            self._ambisonic_post_process()
+            self._renderer()
 
     def render(self):
         config = self.entity_manager.get('config')
@@ -154,11 +154,10 @@ class AcousticEngine:
         ir_tasks = [self._render_audio(combo) for combo in combos]
         ir_results = compute(*ir_tasks)
 
-    def _ambisonic_post_process(self):
-        pass
-#        from postProcess import AmbisonicPostProcessEngine
-#        ambisonic_processor = AmbisonicPostProcessEngine(self.entity_manager)
-#        ambisonic_processor.process()
+    def _renderer(self):
+        from ..renderer.renderer_engine import RendererEngine
+        renderer_engine = RendererEngine(self.entity_manager)
+        renderer_engine.process()
 
     @delayed
     def _render_audio(self, combo):
