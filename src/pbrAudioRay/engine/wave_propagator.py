@@ -67,23 +67,11 @@ class WavePropagator:
         self._finalize_scene()
 
     def _finalize_scene(self):
+        # init output before source
         source_idx, output_idx = self.combo
-        self._initialize_sources(source_idx)
         self._initialize_outputs(output_idx)
+        self._initialize_sources(source_idx)
 
-    def _initialize_sources(self, source_idx: int):
-        """Initialize source positions and directions."""
-        config = self.entity_manager.get('config')
-        n_rays = config.system.number_of_rays
-
-        for src_config in config.sources:
-            if src_config.idx == source_idx:
-                pose = np.load(f"{src_config.pose_path}/{src_config.name}.npz")
-                source_pos = pose[pose.files[0]].reshape(-1, 3)
-
-                source_arr = np.full((n_rays, 3), [source_pos], dtype=np.float32)
-                self.ray_data.origins = np.append(self.ray_data.origins, source_arr, axis=0)
-        
     def _initialize_outputs(self, output_idx: int):
         """Initialize output positions."""
         config = self.entity_manager.get('config')
@@ -127,6 +115,22 @@ class WavePropagator:
 
                 setattr(self.material_properties, f'{prop_name}_coeffs', np.append(coeffs, new_coeffs, axis=0))
                 setattr(self.material_properties, f'{prop_name}_phases', np.append(phases, new_phases, axis=0))
+
+    def _initialize_sources(self, source_idx: int):
+        """Initialize source positions and directions."""
+        sources = self.entity_manager.get('sources')
+        n_rays = config.system.number_of_rays
+
+        for source in sources:
+            if source.idx == source_idx:
+                source_arr = source.get_origins(src_config)
+                self.ray_data.origins = np.append(self.ray_data.origins, source_arr, axis=0)
+                
+        # Set initial directions towards destinations
+        main_dir = self.ray_data.destinations[0] - self.ray_data.origins[0]
+        directions = source.get_directions(main_dir)
+        self.ray_data.directions = directions
+            
     @delayed
     def compute(self, frame_idx: int):
         """Compute impulse response for a single frame"""

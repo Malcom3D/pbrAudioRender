@@ -18,16 +18,54 @@
 
 import os
 import numpy as np
-from typing import Tuple, Optional
+from typing import Tuple, Optional, Any
 from dataclasses import dataclass, field
 
 from pbrAudioCommon import EntityManager
-from pbrAudioCommon import _cartesian_to_spherical
+from pbrAudioCommon import _cartesian_to_spherical, _load_pose
 
 @dataclass
 class SphericalSource:
     """
     Spherical source with directional orientation
     """
-#    entity_manager: EntityManager
+    entity_manager: EntityManager
     idx: int
+
+    def __post_init__(self):
+        config = self.entity_manager.get('config')
+        for src_config in config.sources:
+            if src_config.idx == self.idx:
+                self.src_config = src_config
+
+    def get_origins(self):
+        """Initialize rays origin"""
+        n_rays = config.system.number_of_rays
+
+        pose = _load_pose(self.src_config)
+        source_pos = pose[0].reshape(-1, 3)
+
+        return np.full((n_rays, 3), [source_pos], dtype=np.float32)
+
+    def get_directions(self, main_dir: np.ndarray):
+        """Initialize ray directions using Fibonacci sphere distribution."""
+        config = self.entity_manager.get('config')
+        n_rays = config.system.number_of_rays
+
+        # Fibonacci sphere
+        phi = np.pi * (3. - np.sqrt(5.))
+        theta = phi * np.arange(n_rays)
+        z = np.linspace(1/n_rays - 1, 1 - 1/n_rays, n_rays)
+        radius = np.sqrt(1 - z * z)
+        y = radius * np.sin(theta)
+        x = radius * np.cos(theta)
+
+        directions = np.array(list(zip(x, y, z)), dtype=np.float32)
+
+        main_dir_norm = np.linalg.norm(main_dir)
+        main_dir_norm = max(main_dir_norm, 1e-16)
+        main_dir = main_dir / main_dir_norm
+
+        directions[0] = main_dir
+
+        return directions

@@ -50,25 +50,6 @@ class AcousticRayTracer:
         n_rays = config.system.number_of_rays
         self.max_interactions = config.wave_propagation.max_interactions
 
-        # Fibonacci sphere
-        phi = np.pi * (3. - np.sqrt(5.))
-        theta = phi * np.arange(n_rays)
-        z = np.linspace(1/n_rays - 1, 1 - 1/n_rays, n_rays)
-        radius = np.sqrt(1 - z * z)
-        y = radius * np.sin(theta)
-        x = radius * np.cos(theta)
-
-        directions = np.array(list(zip(x, y, z)), dtype=np.float32)
-
-        # Set initial directions towards destinations
-        main_dir = self.ray_data.destinations[0] - self.ray_data.origins[0]
-        main_dir_norm = np.linalg.norm(main_dir)
-        main_dir_norm = max(main_dir_norm, 1e-16)
-        main_dir = main_dir / main_dir_norm
-
-        directions[0] = main_dir
-
-        self.ray_data.directions = directions
         self.ray_data.energies = np.full((n_rays, 1), 1.0, dtype=np.float32)
         self.ray_data.phases = np.full((n_rays, 1), 0.0, dtype=np.float32)
         self.ray_data.delay = np.full((n_rays, 1), 0.0, dtype=np.float32)

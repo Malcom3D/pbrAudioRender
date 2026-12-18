@@ -99,8 +99,8 @@ class AcousticEngine:
             'PLANE': PlanarSource
         }
         if 'SourceConfig' in str(type(config)) and config.type in source_map:
-#            source = source_map.get(config.type)(self.entity_manager, config.idx)
-            source = source_map.get(config.type)(config.idx)
+            source = source_map.get(config.type)(self.entity_manager, config.idx)
+#            source = source_map.get(config.type)(config.idx)
             self.entity_manager.register('sources', source)
 
     @delayed
