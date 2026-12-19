@@ -17,6 +17,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 import os
+import json
 import hashlib
 import numpy as np
 from typing import Tuple, Optional, Any
@@ -51,9 +52,12 @@ class SphericalSource:
         n_rays = config.system.number_of_rays
 
         positions, rotations = _load_pose(self.src_config)
-        source_pos = positions[frame_idx].reshape(-1, 3)
+        if self.src_config.static:
+            position = positions.reshape(-1, 3)
+        else:
+            position = positions[frame_idx].reshape(-1, 3)
 
-        return np.full((n_rays, 3), [source_pos], dtype=np.float32)
+        return np.full((n_rays, 3), [position], dtype=np.float32)
 
     def get_directions(self, main_dir: np.ndarray, frame_idx: int = 0):
         """Initialize ray directions using Fibonacci sphere distribution."""
@@ -77,3 +81,7 @@ class SphericalSource:
         directions[0] = main_dir
 
         return directions
+
+    def get_tracks(self):
+        """return tracks from pbrAudioStorage"""
+        pass

@@ -17,6 +17,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 import os
+import json
 import hashlib
 import numpy as np
 from typing import Tuple, List
@@ -24,7 +25,7 @@ from dataclasses import dataclass, field
 from scipy.spatial.transform import Rotation
 
 from pbrAudioCommon import EntityManager
-from pbrAudioCommon import _cartesian_to_spherical
+from pbrAudioCommon import _cartesian_to_spherical, _load_pose
 
 @dataclass
 class PlanarSource:
@@ -49,14 +50,18 @@ class PlanarSource:
 
     def get_origins(self, frame_idx: int = 0):
         """Initialize rays origin"""
-        if self.origins is not None:
-            return self.origins
         config = self.entity_manager.get('config')
         n_rays = config.system.number_of_rays
 
         positions, rotations = _load_pose(self.src_config)
-        position = positions[frame_idx].reshape(-1, 3)
-        rot_matrix = Rotation.from_euler('XYZ', rotations[frame_idx]).as_matrix()
+        if self.src_config.static:
+            position = positions.reshape(-1, 3)
+            rotation = rotations
+        else:
+            position = positions[frame_idx].reshape(-1, 3)
+            rotation = rotations[frame_idx]
+
+        rot_matrix = Rotation.from_euler('XYZ', rotation).as_matrix()
         
         height, width = self.src_config.size
 
@@ -72,8 +77,12 @@ class PlanarSource:
         n_rays = config.system.number_of_rays
 
         positions, rotations = _load_pose(self.src_config)
-        position = positions[frame_idx].reshape(-1, 3)
-        rotation = rotations[frame_idx].reshape(-1, 3)
+        if self.src_config.static:
+            position = positions.reshape(-1, 3)
+            rotation = rotations
+        else:
+            position = positions[frame_idx].reshape(-1, 3)
+            rotation = rotations[frame_idx]
         height, width = self.src_config.size
 
         if self.origins is None:
@@ -118,3 +127,7 @@ class PlanarSource:
         directions[0] = local_z / np.linalg.norm(local_z)
 
         return directions.astype(np.float32)
+
+    def get_tracks(self):
+        """return tracks from pbrAudioStorage"""
+        pass
