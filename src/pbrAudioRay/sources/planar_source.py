@@ -17,9 +17,11 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 import os
+import hashlib
 import numpy as np
 from typing import Tuple, List
 from dataclasses import dataclass, field
+from scipy.spatial.transform import Rotation
 
 from pbrAudioCommon import EntityManager
 from pbrAudioCommon import _cartesian_to_spherical
@@ -31,6 +33,8 @@ class PlanarSource:
     """
     entity_manager: EntityManager
     idx: int
+    audio_hash: str = None
+    origins: np.ndarray = None
 
     def __post_init__(self): 
         config = self.entity_manager.get('config')
@@ -39,26 +43,78 @@ class PlanarSource:
                 self.src_config = src_config
 
         # ToDo: load self.src_config.audio_file to pbrAudioStorage
+        hash_input = [src_config.name, src_config.type, src_config.audio_file]
+        hash_str = json.dumps(hash_input, sort_keys=True)
+        self.audio_hash = hashlib.sha256(hash_str.encode()).hexdigest()
 
     def get_origins(self, frame_idx: int = 0):
         """Initialize rays origin"""
+        if self.origins is not None:
+            return self.origins
         config = self.entity_manager.get('config')
         n_rays = config.system.number_of_rays
 
         positions, rotations = _load_pose(self.src_config)
         position = positions[frame_idx].reshape(-1, 3)
+        rot_matrix = Rotation.from_euler('XYZ', rotations[frame_idx]).as_matrix()
+        
         height, width = self.src_config.size
 
         points = np.random.uniform(low=[-width/2, -height/2, 0], high=[width/2, height/2, 0], size=(n_rays, 3))
+        world_points = (points @ rot_matrix.T) + position
+        self.origins = world_points.astype(np.float32)
 
-        return points - position
+        return self.origins
 
-    def get_directions(self, frame_idx: int = 0):
+    def get_directions(self, main_dir: np.ndarray = None, frame_idx: int = 0):
         """Initialize ray directions"""
         config = self.entity_manager.get('config')
         n_rays = config.system.number_of_rays
 
         positions, rotations = _load_pose(self.src_config)
-        position = positions[0].reshape(-1, 3)
-        rotation = rotations[1].reshape(-1, 3)
+        position = positions[frame_idx].reshape(-1, 3)
+        rotation = rotations[frame_idx].reshape(-1, 3)
         height, width = self.src_config.size
+
+        if self.origins is None:
+            self.get_origins(frame_idx)
+
+        # Local axes from the rotation matrix
+        rot_matrix = Rotation.from_euler('XYZ', rotation).as_matrix()
+        local_x = rot_matrix[:, 0]
+        local_y = rot_matrix[:, 1]
+        local_z = rot_matrix[:, 2] 
+
+        # Shorter dimension -> narrower spread, longer dimension -> wider spread
+        if width >= height:
+            # width is longer -> wider spread along local_x
+            spread_x = 1.0
+            spread_y = height / width
+        else:
+            # height is longer -> wider spread along local_y
+            spread_x = width / height
+            spread_y = 1.0
+
+        # Normalized aperture coordinates for each ray (uniform distribution)
+        u = np.random.uniform(-1.0, 1.0, n_rays)  # along width (local_x)
+        v = np.random.uniform(-1.0, 1.0, n_rays)  # along height (local_y)
+
+        # maximum tilt from normal (45 degrees)
+        max_tilt = np.pi / 4
+
+        # Tilt components along local axes
+        tilt_x = u * spread_x * np.tan(max_tilt)
+        tilt_y = v * spread_y * np.tan(max_tilt)
+
+        # Build directions in local frame: normal + tilt_x * local_x + tilt_y * local_y
+        directions = (local_z[None, :] + tilt_x[:, None] * local_x[None, :] + tilt_y[:, None] * local_y[None, :])
+
+        # Normalize
+        norms = np.linalg.norm(directions, axis=1, keepdims=True)
+        norms = np.maximum(norms, 1e-16)
+        directions = directions / norms
+
+        # Ensure the first ray points along the main direction (face normal)
+        directions[0] = local_z / np.linalg.norm(local_z)
+
+        return directions.astype(np.float32)

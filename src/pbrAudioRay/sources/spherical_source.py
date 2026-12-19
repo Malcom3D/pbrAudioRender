@@ -17,6 +17,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 import os
+import hashlib
 import numpy as np
 from typing import Tuple, Optional, Any
 from dataclasses import dataclass, field
@@ -31,12 +32,18 @@ class SphericalSource:
     """
     entity_manager: EntityManager
     idx: int
+    audio_hash: str = None
 
     def __post_init__(self):
         config = self.entity_manager.get('config')
         for src_config in config.sources:
             if src_config.idx == self.idx:
                 self.src_config = src_config
+
+        # ToDo: load self.src_config.audio_file to pbrAudioStorage
+        hash_input = [src_config.name, src_config.type, src_config.audio_file]
+        hash_str = json.dumps(hash_input, sort_keys=True)
+        self.audio_hash = hashlib.sha256(hash_str.encode()).hexdigest()
 
     def get_origins(self, frame_idx: int = 0):
         """Initialize rays origin"""
