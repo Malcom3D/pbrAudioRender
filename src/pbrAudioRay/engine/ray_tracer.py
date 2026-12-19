@@ -104,7 +104,7 @@ class AcousticRayTracer:
         if config.wave_propagation.enable_termination:
             if config.termination.termination_type == 'REVERBERATION_TIME':
                 time_value = config.termination.reverberation_time
-                if np.max(self.ray_data.delay):
+                if np.max(self.ray_data.delay) > time_value:
                     return self.output_data
             elif config.termination.termination_type == 'ENERGY_THRESHOLD':
                 db_value = -config.termination.energy_threshold

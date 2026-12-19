@@ -29,5 +29,36 @@ class PlanarSource:
     """
     Planar source with directional orientation
     """
-#    entity_manager: EntityManager
+    entity_manager: EntityManager
     idx: int
+
+    def __post_init__(self): 
+        config = self.entity_manager.get('config')
+        for src_config in config.sources:
+            if src_config.idx == self.idx:
+                self.src_config = src_config
+
+        # ToDo: load self.src_config.audio_file to pbrAudioStorage
+
+    def get_origins(self, frame_idx: int = 0):
+        """Initialize rays origin"""
+        config = self.entity_manager.get('config')
+        n_rays = config.system.number_of_rays
+
+        positions, rotations = _load_pose(self.src_config)
+        position = positions[frame_idx].reshape(-1, 3)
+        height, width = self.src_config.size
+
+        points = np.random.uniform(low=[-width/2, -height/2, 0], high=[width/2, height/2, 0], size=(n_rays, 3))
+
+        return points - position
+
+    def get_directions(self, frame_idx: int = 0):
+        """Initialize ray directions"""
+        config = self.entity_manager.get('config')
+        n_rays = config.system.number_of_rays
+
+        positions, rotations = _load_pose(self.src_config)
+        position = positions[0].reshape(-1, 3)
+        rotation = rotations[1].reshape(-1, 3)
+        height, width = self.src_config.size

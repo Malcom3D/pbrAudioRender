@@ -49,7 +49,7 @@ class AmbisonicIRInterpolator:
         self.n_bands = len(self.frequency_bands.get_bands())
 
         if config.system.bands_per_octave > 0:
-            use_multiband = True
+            self.use_multiband = True
         
         fps = config.system.fps
         fps_base = config.system.fps_base

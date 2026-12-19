@@ -38,17 +38,17 @@ class SphericalSource:
             if src_config.idx == self.idx:
                 self.src_config = src_config
 
-    def get_origins(self):
+    def get_origins(self, frame_idx: int = 0):
         """Initialize rays origin"""
         config = self.entity_manager.get('config')
         n_rays = config.system.number_of_rays
 
-        pose = _load_pose(self.src_config)
-        source_pos = pose[0].reshape(-1, 3)
+        positions, rotations = _load_pose(self.src_config)
+        source_pos = positions[frame_idx].reshape(-1, 3)
 
         return np.full((n_rays, 3), [source_pos], dtype=np.float32)
 
-    def get_directions(self, main_dir: np.ndarray):
+    def get_directions(self, main_dir: np.ndarray, frame_idx: int = 0):
         """Initialize ray directions using Fibonacci sphere distribution."""
         config = self.entity_manager.get('config')
         n_rays = config.system.number_of_rays

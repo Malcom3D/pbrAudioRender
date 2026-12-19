@@ -83,7 +83,7 @@ class ScatteringInterface:
             result['origins'][lo_idx:hi_idx] = origins[idx]
             result['directions'][lo_idx:hi_idx] = ray_data.directions[idx]
             result['normals'][lo_idx:hi_idx] = normals[idx]
-            result['energies'][lo_idx:hi_idx] = ray_data.energies[idx] * scat_coeffs[idx].reshape(-1,1)
+            result['energies'][lo_idx:hi_idx] = ray_data.energies[idx] * scat_coeffs[idx].reshape(-1,1) / n_rays_this
             result['phases'][lo_idx:hi_idx] = ray_data.phases[idx] * -scat_phases[idx].reshape(-1, 1) % (2 * np.pi)
             result['delay'][lo_idx:hi_idx] = ray_data.delay[idx]
 
@@ -99,8 +99,8 @@ class ScatteringInterface:
 
             result['directions'][lo_idx:hi_idx] = random_dirs
 
-            # Distribute energy among scattering rays
-            result['energies'][lo_idx:hi_idx] = scat_coeffs[idx] / n_rays_this
+#            # Distribute energy among scattering rays
+#            result['energies'][lo_idx:hi_idx] = scat_coeffs[idx] / n_rays_this
 
         return result
 

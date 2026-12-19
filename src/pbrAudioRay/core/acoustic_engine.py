@@ -100,7 +100,6 @@ class AcousticEngine:
         }
         if 'SourceConfig' in str(type(config)) and config.type in source_map:
             source = source_map.get(config.type)(self.entity_manager, config.idx)
-#            source = source_map.get(config.type)(config.idx)
             self.entity_manager.register('sources', source)
 
     @delayed
@@ -137,10 +136,12 @@ class AcousticEngine:
         start_frame = config.system.start_frame
         end_frame = config.system.end_frame
 
+#        for frame_idx in range(start_frame,end_frame): # absolute frame index
         for frame_idx in range(end_frame - start_frame):
             self._compute_frame(frame_idx)
 
         self.render()
+
         if not config.system.output_format == 'AMBISONIC':
             self._renderer()
 
