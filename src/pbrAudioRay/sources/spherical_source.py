@@ -40,6 +40,7 @@ class SphericalSource:
 
     def get_origins(self):
         """Initialize rays origin"""
+        config = self.entity_manager.get('config')
         n_rays = config.system.number_of_rays
 
         pose = _load_pose(self.src_config)

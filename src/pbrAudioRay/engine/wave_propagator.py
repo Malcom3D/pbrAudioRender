@@ -118,13 +118,17 @@ class WavePropagator:
 
     def _initialize_sources(self, source_idx: int):
         """Initialize source positions and directions."""
+        config = self.entity_manager.get('config')
         sources = self.entity_manager.get('sources')
         n_rays = config.system.number_of_rays
 
-        for source in sources:
-            if source.idx == source_idx:
-                source_arr = source.get_origins(src_config)
-                self.ray_data.origins = np.append(self.ray_data.origins, source_arr, axis=0)
+        for _idx in sources.keys():
+            if sources[_idx].idx == source_idx:
+                source = sources[_idx]
+                break
+
+        source_arr = source.get_origins()
+        self.ray_data.origins = np.append(self.ray_data.origins, source_arr, axis=0)
                 
         # Set initial directions towards destinations
         main_dir = self.ray_data.destinations[0] - self.ray_data.origins[0]
