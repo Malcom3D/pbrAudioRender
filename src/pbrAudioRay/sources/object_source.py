@@ -45,12 +45,13 @@ class ObjectSource:
 
         # ToDo dispersion_calculator.compute must be lazy in ObjectDispersion
         self.dispersion_calculator = ObjectDispersion(self.entity_manager)
-        dispersion = self.dispersion_calculator.compute(idx, frame_idx)
 
     def get_origins(self, frame_idx: int = 0):
         """Initialize rays origin"""
         config = self.entity_manager.get('config')
         n_rays = config.system.number_of_rays
+
+        self.dispersion_calculator.compute(self.idx, frame_idx)
 
         return self.dispersion_calculator.get_origins(n_rays)
 
@@ -58,6 +59,8 @@ class ObjectSource:
         """Initialize ray directions using Fibonacci sphere distribution."""
         config = self.entity_manager.get('config')
         n_rays = config.system.number_of_rays
+
+        self.dispersion_calculator.compute(self.idx, frame_idx)
 
         return self.dispersion_calculator.get_directions(n_rays)
 

@@ -132,8 +132,9 @@ class WavePropagator:
                 
         # Set initial directions towards destinations
         main_dir = self.ray_data.destinations[0] - self.ray_data.origins[0]
-        directions = source.get_directions(main_dir)
-        self.ray_data.directions = directions
+        self.ray_data.directions = source.get_directions(main_dir)
+
+        self.ray_data.energies = source.get_energies()
             
     @delayed
     def compute(self, frame_idx: int):

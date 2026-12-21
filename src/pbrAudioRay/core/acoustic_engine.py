@@ -97,6 +97,7 @@ class AcousticEngine:
         source_map = {
             'SPHERE': SphericalSource,
             'PLANE': PlanarSource
+            'OBJECT': ObjectSource
         }
         if 'SourceConfig' in str(type(config)) and config.type in source_map:
             source = source_map.get(config.type)(self.entity_manager, config.idx)
