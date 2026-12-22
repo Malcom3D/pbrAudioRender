@@ -96,7 +96,7 @@ class AcousticEngine:
     def _add_source(self, config):
         source_map = {
             'SPHERE': SphericalSource,
-            'PLANE': PlanarSource
+            'PLANE': PlanarSource,
             'OBJECT': ObjectSource
         }
         if 'SourceConfig' in str(type(config)) and config.type in source_map:
