@@ -50,7 +50,7 @@ class AcousticRayTracer:
         n_rays = config.system.number_of_rays
         self.max_interactions = config.wave_propagation.max_interactions
 
-        self.ray_data.energies = np.full((n_rays, 1), 1.0, dtype=np.float32)
+#        self.ray_data.energies = np.full((n_rays, 1), 1.0, dtype=np.float32) # set by source.get_energies
         self.ray_data.phases = np.full((n_rays, 1), 0.0, dtype=np.float32)
         self.ray_data.delay = np.full((n_rays, 1), 0.0, dtype=np.float32)
 

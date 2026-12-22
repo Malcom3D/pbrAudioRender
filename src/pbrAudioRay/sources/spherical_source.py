@@ -82,6 +82,9 @@ class SphericalSource:
 
         return directions
 
+    def get_energies(self, main_dir: np.ndarray, frame_idx: int = 0):
+        return np.full((n_rays, 1), 1.0, dtype=np.float32)
+
     def get_tracks(self):
         """return tracks from pbrAudioStorage"""
         pass
