@@ -23,7 +23,7 @@ import numpy as np
 from typing import Tuple, Optional, Any
 from dataclasses import dataclass, field
 
-from objectDispersion import ObjectDispersion
+from objectDispersion import RayDispersion
 
 from pbrAudioCommon import EntityManager
 from pbrAudioCommon import _cartesian_to_spherical, _load_pose
@@ -43,26 +43,33 @@ class ObjectSource:
             if src_config.idx == self.idx:
                 self.src_config = src_config
 
-        # ToDo dispersion_calculator.compute must be lazy in ObjectDispersion
-        self.dispersion_calculator = ObjectDispersion(self.entity_manager)
+        self.ray_dispersion = RayDispersion(self.entity_manager)
 
     def get_origins(self, frame_idx: int = 0):
-        """Initialize rays origin"""
+        """Initialize ray origins using pbrAudioDispersion ObjectDispersion module."""
         config = self.entity_manager.get('config')
         n_rays = config.system.number_of_rays
+        source_origins, _, _ = self.ray_dispersion.get_source_positions_and_rays(self.idx, frame_idx, n_rays)
 
-        self.dispersion_calculator.compute(self.idx, frame_idx)
-
-        return self.dispersion_calculator.get_origins(n_rays)
+        return source_origins
 
     def get_directions(self, main_dir: np.ndarray, frame_idx: int = 0):
-        """Initialize ray directions using Fibonacci sphere distribution."""
+        """Initialize ray directions using pbrAudioDispersion ObjectDispersion module."""
         config = self.entity_manager.get('config')
         n_rays = config.system.number_of_rays
 
-        self.dispersion_calculator.compute(self.idx, frame_idx)
+        _, directions, _ = self.ray_dispersion.get_source_positions_and_rays(self.idx, frame_idx, n_rays)
 
-        return self.dispersion_calculator.get_directions(n_rays)
+        return directions
+
+    def get_energies(self, main_dir: np.ndarray, frame_idx: int = 0):
+        """Initialize ray energies using pbrAudioDispersion ObjectDispersion module."""
+        config = self.entity_manager.get('config')
+        n_rays = config.system.number_of_rays
+
+        _, _, energies = self.ray_dispersion.get_source_positions_and_rays(self.idx, frame_idx, n_rays)
+
+        return energies
 
     def get_tracks(self):
         """return tracks from pbrAudioStorage"""
