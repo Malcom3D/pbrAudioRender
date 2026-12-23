@@ -45,6 +45,10 @@ class ObjectSource:
 
         self.ray_dispersion = RayDispersion(self.entity_manager)
 
+    def write_audio(self, frame_idx: int = None):
+        """audio already on the storage"""
+        return
+
     def get_origins(self, frame_idx: int = 0):
         """Initialize ray origins using pbrAudioDispersion ObjectDispersion module."""
         config = self.entity_manager.get('config')

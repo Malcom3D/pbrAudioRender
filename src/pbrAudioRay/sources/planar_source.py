@@ -51,13 +51,17 @@ class PlanarSource:
 #        hash_str = json.dumps(hash_input, sort_keys=True)
 #        self.audio_hash = hashlib.sha256(hash_str.encode()).hexdigest()
 
-        # Load config.audio_file to pbrAudioStorage
-        # ToDo: use src_config.calibration to write DAG chains for audio signal to acoustic pressure conversion
+    def write_audio(self, frame_idx: int = None):
+        # Load config.audio_file to pbrAudioStorage only at the first render frame
+        if not frame_idx == config.system.start_frame:
+            return
+
         storage_engine = StorageEngine(self.entity_manager)
 
-        audio_data, audio_info = self.read_audio(self.src_config.audio_file)
+        # ToDo: use src_config.calibration to write DAG chains for audio signal to acoustic pressure conversion
+        audio_data, audio_info = self._read_audio(self.src_config.audio_file)
         for ch_idx in range(audio_data.shape[1]):
-            storage_engine.write(collection=config.acoustic_domain.name, engine="AcousticEngine", obj_idx=self.src_config.idx, track_name='audio_data', audio_data=audio_data[ch_idx], sample_start=0, signal_name=ch_idx, metadata={'format': audio_info.format, 'sample_rate': audio_info.sample_rate, 'subtype': audio_info.subtype})
+            storage_engine.write(collection=config.acoustic_domain.name, engine="AcousticEngine", obj_idx=self.src_config.idx, track_name='audio_data', audio_data=audio_data[ch_idx], sample_start=0, metadata={'format': audio_info.format, 'sample_rate': audio_info.samplerate, 'subtype': audio_info.subtype})
 
     def get_origins(self, frame_idx: int = 0):
         """Initialize rays origin"""
@@ -145,7 +149,7 @@ class PlanarSource:
         n_rays = config.system.number_of_rays
         return np.full((n_rays, 1), 1.0, dtype=np.float32)
 
-    def read_audio(file_path):
+    def _read_audio(self, file_path: str):
         try:
             audio_data, sr = sf.read(file_path, dtype=np.float32, always_2d=True)
             audio_info = sf.info(file_path)

@@ -63,17 +63,37 @@ class WavePropagator:
         self.material_properties = self.entity_manager.get('material_properties')
         self.medium_properties = self.entity_manager.get('medium_properties')
 
-        # Finalize scene
-        self._finalize_scene()
+    @delayed
+    def compute(self, frame_idx: int):
+        """Compute impulse response for a single frame"""
+        frequency_bands = self.entity_manager.get('frequency_bands')
+        n_bands = len(frequency_bands.get_bands())
 
-    def _finalize_scene(self):
+        # finalize embree scene geometry and rays_data
+        self._finalize_scene(frame_idx)
+
+        tracer_task = []
+        for bands_idx in range(n_bands):
+            ray_data = copy.deepcopy(self.ray_data)
+            ray_data.bands_idx = bands_idx
+            ray_tracer = AcousticRayTracer(self.entity_manager, self.geometry_data, self.material_properties, self.medium_properties, ray_data)
+            tracer_task += [ray_tracer.compute(frame_idx)]
+
+        results = compute(*tracer_task)
+
+        # compute x bands_idx IRs for wave_propagators[index].combo
+        for output_data in results:
+            self._compute_and_save_ir(output_data, frame_idx)
+            debug_print(f"Wave propagator {self.combo} bands_idx {output_data.bands_idx} ended")
+
+    def _finalize_scene(self, frame_idx):
         # init output before source
         source_idx, output_idx = self.combo
-        self._initialize_outputs(output_idx)
-        self._initialize_sources(source_idx)
+        self._initialize_outputs(output_idx, frame_idx)
+        self._initialize_sources(source_idx, frame_idx)
 
-    def _initialize_outputs(self, output_idx: int):
-        """Initialize output positions."""
+    def _initialize_outputs(self, output_idx: int, frame_idx: int):
+        """Initialize output positions and geometry."""
         config = self.entity_manager.get('config')
         frequency_bands = self.entity_manager.get('frequency_bands')
         n_bands = len(frequency_bands.get_bands())
@@ -81,8 +101,14 @@ class WavePropagator:
 
         for out_config in config.outputs:
             if out_config.idx == output_idx:
-                pose = np.load(f"{out_config.pose_path}/{out_config.name}.npz")
-                self.ray_data.destinations = pose[pose.files[0]].reshape(-1, 3)
+                positions, rotations = _load_pose(out_config)
+                if out_config.static:
+                    self.ray_data.destinations = positions.reshape(-1, 3)
+                else:
+                    self.ray_data.destinations = positions[frame_idx].reshape(-1, 3)
+
+#                pose = np.load(f"{out_config.pose_path}/{out_config.name}.npz")
+#                self.ray_data.destinations = pose[pose.files[0]].reshape(-1, 3)
 
             # Create output sphere geometry
             if out_config.size == 0:
@@ -116,7 +142,7 @@ class WavePropagator:
                 setattr(self.material_properties, f'{prop_name}_coeffs', np.append(coeffs, new_coeffs, axis=0))
                 setattr(self.material_properties, f'{prop_name}_phases', np.append(phases, new_phases, axis=0))
 
-    def _initialize_sources(self, source_idx: int):
+    def _initialize_sources(self, source_idx: int, frame_idx: int):
         """Initialize source positions and directions."""
         config = self.entity_manager.get('config')
         sources = self.entity_manager.get('sources')
@@ -127,35 +153,15 @@ class WavePropagator:
                 source = sources[_idx]
                 break
 
-        source_arr = source.get_origins()
+        source_arr = source.get_origins(frame_idx)
         self.ray_data.origins = np.append(self.ray_data.origins, source_arr, axis=0)
                 
         # Set initial directions towards destinations
         main_dir = self.ray_data.destinations[0] - self.ray_data.origins[0]
-        self.ray_data.directions = source.get_directions(main_dir)
+        self.ray_data.directions = source.get_directions(main_dir, frame_idx)
 
-        self.ray_data.energies = source.get_energies(main_dir)
+        self.ray_data.energies = source.get_energies(main_dir, frame_idx)
             
-    @delayed
-    def compute(self, frame_idx: int):
-        """Compute impulse response for a single frame"""
-        frequency_bands = self.entity_manager.get('frequency_bands')
-        n_bands = len(frequency_bands.get_bands())
-
-        tracer_task = []
-        for bands_idx in range(n_bands):
-            ray_data = copy.deepcopy(self.ray_data)
-            ray_data.bands_idx = bands_idx
-            ray_tracer = AcousticRayTracer(self.entity_manager, self.geometry_data, self.material_properties, self.medium_properties, ray_data)
-            tracer_task += [ray_tracer.compute(frame_idx)]
-
-        results = compute(*tracer_task)
-
-        # compute x bands_idx IRs for wave_propagators[index].combo
-        for output_data in results:
-            self._compute_and_save_ir(output_data, frame_idx)
-            debug_print(f"Wave propagator {self.combo} bands_idx {output_data.bands_idx} ended")
-
     def _compute_and_save_ir(self, output_data: Any, frame_idx: int):
         config = self.entity_manager.get('config')
         frequency_bands = self.entity_manager.get('frequency_bands')

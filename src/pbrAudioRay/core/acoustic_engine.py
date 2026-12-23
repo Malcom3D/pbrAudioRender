@@ -109,8 +109,17 @@ class AcousticEngine:
         """
         debug_print("Registering storage schema for AcousticEngine tracks...")
         config = self.entity_manager.get('config')
+
+        fps = config.system.fps
+        fps_base = config.system.fps_base
+        subframes = config.system.subframes
+        sample_rate = config.system.sample_rate
+        sfps = ( fps / fps_base ) * subframes # subframes per seconds
+
+        total_samples = int(config.system.total_frames * sample_rate / sfps)
+
         track_names = ['audio_data']
-        absolute_sample_idx = config.system.sample_rate * (config.system.start_frame - 1)/self.sfps
+        absolute_sample_idx = config.system.sample_rate * (config.system.start_frame - 1)/sfps
 
         # default_behaviors/kinds = [ collection, engine, object, track, signal ]
         default_behaviors = {
@@ -135,7 +144,7 @@ class AcousticEngine:
             track_group="audio-signal",
             track_names=track_names,
             signal_type="float32",
-            total_samples=int(self.total_samples),
+            total_samples=int(total_samples),
             absolute_sample_idx=absolute_sample_idx,
             sample_rate=config.system.sample_rate,
             bit_depth=config.system.bit_depth,
