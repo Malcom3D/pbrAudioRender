@@ -48,15 +48,44 @@ class AmbisonicTimeVaryingConvolver:
         self.max_ir_length = 0
         self.output_buffer: Optional[np.ndarray] = None
         
-    def load_ir_sequence(self, ir_path: str, source_idx: int, output_idx: int):
+    def load_ir_sequence(self, ir_path: str, source_idx: int, output_idx: int, start_frame: int, end_frame: int):
         """
         Load per-frame ambisonic IR sequence from disk.
         Optimized with memory-mapped loading for large datasets.
         """
         # Find all IR files for this source-output pair
-        pattern = f"ambiIR_{self.ambisonic_order}_*_{source_idx}_{output_idx}_{self.bands_idx:05}.wav"
+#        pattern = f"ambiIR_{self.ambisonic_order}_*_{source_idx}_{output_idx}_{self.bands_idx:05}.wav"
         ir_files = sorted([f for f in os.listdir(ir_path) if f.startswith(f"ambiIR_{self.ambisonic_order}") and f.endswith(f"_{source_idx}_{output_idx}_{self.bands_idx:05}.wav")], key=lambda x: int(''.join(filter(str.isdigit, x.split('_')[2]))))
-        
+
+        if len(ir_files) < (end_frame - start_frame):
+            # Get frame_idx list from ir_files
+            ir_frame_ids = []
+            for filename in ir_files:
+                ir_frame_ids += [int(filename.split('_')[2])]
+
+            # Find missed IRs by frame without output or source
+            missed_frame_ids = []
+            for frame_idx in range(end_frame - start_frame):
+                frame_idx += 1
+                if not frame_idx in ir_frame_ids:
+                    missed_frame_ids += [frame_idx]
+
+            # Use audio info from first IR in ir_files to generate missed IRs
+            audio_info = sf.info(ir_files[0])
+            n_channels = audio_info.channels
+            ir_length = audio_info.frames
+            sample_rate = audio_info.samplerate
+            subtype = audio_info.subtype
+
+            # Generate missed IRs
+            for missed_frame_idx in missed_frame_ids:
+                missed_ir = np.zeros((n_channels, ir_length), dtype=np.float32)
+                filename = f"{ir_path}/ambiIR_{self.ambisonic_order}_{missed_frame_idx:05}_{source_idx}_{output_idx}_{self.bands_idx:05}.wav"
+                sf.write(filename, missed_ir.T, sample_rate, subtype=subtype)
+
+            # Refresh the ir_files
+            ir_files = sorted([f for f in os.listdir(ir_path) if f.startswith(f"ambiIR_{self.ambisonic_order}") and f.endswith(f"_{source_idx}_{output_idx}_{self.bands_idx:05}.wav")], key=lambda x: int(''.join(filter(str.isdigit, x.split('_')[2]))))
+
         # Load IRs with memory mapping for efficiency
         self.bands_irs = []
         for filename in ir_files:
@@ -177,10 +206,10 @@ class MultibandAmbisonicConvolver:
         # Per-band convolvers
         self.band_convolvers = [AmbisonicTimeVaryingConvolver(sample_rate=sample_rate, ambisonic_order=ambisonic_order, hop_size=hop_size, bands_idx=bands_idx, n_threads=n_threads) for bands_idx in range(self.n_bands)]
         
-    def load_ir_sequence(self, ir_path: str, source_idx: int, output_idx: int):
+    def load_ir_sequence(self, ir_path: str, source_idx: int, output_idx: int, start_frame: int, end_frame: int):
         """Load IR sequence for all bands."""
         for bands_idx in range(self.n_bands):
-            self.band_convolvers[bands_idx].load_ir_sequence(ir_path, source_idx, output_idx)
+            self.band_convolvers[bands_idx].load_ir_sequence(ir_path, source_idx, output_idx, start_frame, end_frame)
     
     def convolve(self, audio_data: np.ndarray) -> np.ndarray:
         """

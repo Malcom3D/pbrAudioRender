@@ -168,7 +168,13 @@ class WavePropagator:
     def _compute_and_save_ir(self, output_data: Any, frame_idx: int):
         config = self.entity_manager.get('config')
         frequency_bands = self.entity_manager.get('frequency_bands')
+
+        fps = config.system.fps
+        fps_base = config.system.fps_base
+        subframes = config.system.subframes
         sample_rate = int(config.system.sample_rate)
+        sfps = ( fps / fps_base ) * subframes
+
         source_idx, output_idx = self.combo
         bands_idx = output_data.bands_idx
 
@@ -219,7 +225,7 @@ class WavePropagator:
 
         else:
             # No output_data: ir_length = 0
-            ir_length = 0
+            ir_length = sample_rate / sfps
             # Get ambisonic order for this output
             ambisonic_order = 1  # default
             for out_config in config.outputs:
@@ -234,7 +240,7 @@ class WavePropagator:
         os.makedirs(output_dir, exist_ok=True)
 
         filename = f"{output_dir}/ambiIR_{ambisonic_order}_{frame_idx:05}_{source_idx}_{output_idx}_{bands_idx:05}.wav"
-        sf.write(filename, ambisonics_ir.T, sample_rate, subtype='PCM_24')
+        sf.write(filename, ambisonics_ir.T, sample_rate, subtype='FLOAT')
 
         debug_print(f"Saved ambisonic IR: {filename} for source {source_idx}, output {output_idx}, bands {frequency_bands.get_bands()[bands_idx]} frame {frame_idx}.")
         debug_print(f"  Shape: {ambisonics_ir.T.shape} (samples, channels)")

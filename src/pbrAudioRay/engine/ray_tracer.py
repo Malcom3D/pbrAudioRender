@@ -27,6 +27,7 @@ from embreex.mesh_construction import TriangleMesh
 
 from pbrAudioCommon import EntityManager
 from pbrAudioCommon import debug_print, set_debug, set_debug_prefix
+
 from .interface import InterfaceManager
 from ..lib.output_data import OutputData
 

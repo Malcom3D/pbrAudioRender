@@ -57,6 +57,9 @@ from ..outputs.figure8_output import Figure8Output
 class AcousticEngine:
     entity_manager: EntityManager
     storage_engine: StorageEngine = None
+    geometry_data: Optional[GeometryData] = None
+    material_properties: Optional[MaterialProperties] = None
+    medium_properties: Optional[MediumProperties] = None
 
     def __post_init__(self):
         config = self.entity_manager.get('config')
@@ -79,28 +82,25 @@ class AcousticEngine:
 
         debug_print('AcousticEngine: configuration loaded...')
 
-        # Initialize geometry
-        self.geometry_data: Optional[GeometryData] = None
-        self.material_properties: Optional[MaterialProperties] = None
-        self.medium_properties: Optional[MediumProperties] = None
+#        # Initialize geometry
+#
+#        self._initialize_scene()
+#        self._initialize_objects()
+#
+#        self.entity_manager.register('geometry_data', self.geometry_data)
+#        self.entity_manager.register('material_properties', self.material_properties)
+#        self.entity_manager.register('medium_properties', self.medium_properties)
+#
+#        debug_print('AcousticEngine: acoustic scene loaded...')
 
-        self._initialize_scene()
-        self._initialize_objects()
-
-        self.entity_manager.register('geometry_data', self.geometry_data)
-        self.entity_manager.register('material_properties', self.material_properties)
-        self.entity_manager.register('medium_properties', self.medium_properties)
-
-        debug_print('AcousticEngine: acoustic scene loaded...')
-
-        combos = []
-        for i in range(len(config.sources)):
-            for j in range(len(config.outputs)):
-                combos.append([config.sources[i].idx, config.outputs[j].idx])
-        tasks = [self._add_solvers(combo) for combo in combos]
-        compute(*tasks)
-
-        debug_print('AcousticEngine: wave propagator engine ready...')
+#        combos = []
+#        for i in range(len(config.sources)):
+#            for j in range(len(config.outputs)):
+#                combos.append([config.sources[i].idx, config.outputs[j].idx])
+#        tasks = [self._add_solvers(combo) for combo in combos]
+#        compute(*tasks)
+#
+#        debug_print('AcousticEngine: wave propagator engine ready...')
 
     def _register_storage_schema(self):
         """
@@ -156,6 +156,27 @@ class AcousticEngine:
 
         debug_print("AcousticEngine Storage schema registered.")
 
+    def compute(self):
+        config = self.entity_manager.get('config')
+
+        start_frame = config.system.start_frame
+        end_frame = config.system.end_frame
+
+#        for frame_idx in range(start_frame,end_frame): # absolute frame index
+        for frame_idx in range(end_frame - start_frame):
+            self._compute_frame(frame_idx)
+
+        self.render()
+
+        if not config.system.output_format == 'AMBISONIC':
+            self._renderer()
+
+    def _compute_frame(self, frame_idx: int):
+        self._initialize(frame_idx)
+        wave_propagators = self.entity_manager.get('wave_propagators')
+        tasks = [wave_propagators[index].compute(frame_idx) for index in wave_propagators.keys()]
+        results = compute(*tasks)
+
     @delayed
     def _add_source(self, config):
         source_map = {
@@ -195,21 +216,6 @@ class AcousticEngine:
         wave_propagator = WavePropagator(self.entity_manager, combo)
         self.entity_manager.register('wave_propagators', wave_propagator)
 
-    def compute(self):
-        config = self.entity_manager.get('config')
-
-        start_frame = config.system.start_frame
-        end_frame = config.system.end_frame
-
-#        for frame_idx in range(start_frame,end_frame): # absolute frame index
-        for frame_idx in range(end_frame - start_frame):
-            self._compute_frame(frame_idx)
-
-        self.render()
-
-        if not config.system.output_format == 'AMBISONIC':
-            self._renderer()
-
     def render(self):
         config = self.entity_manager.get('config')
         # interpolate x bands_idx IRs for wave_propagators[index].combo
@@ -237,10 +243,28 @@ class AcousticEngine:
         # save convolved audio
         interpolator.save_output()
         
-    def _compute_frame(self, frame_idx: int):
-        wave_propagators = self.entity_manager.get('wave_propagators')
-        tasks = [wave_propagators[index].compute(frame_idx) for index in wave_propagators.keys()]
-        results = compute(*tasks)
+    def _initialize(self, frame_idx: int):
+        self.geometry_data: Optional[GeometryData] = None
+        self.material_properties: Optional[MaterialProperties] = None
+        self.medium_properties: Optional[MediumProperties] = None
+
+        self._initialize_scene()
+        self._initialize_objects(frame_idx)
+
+        self.entity_manager.register('geometry_data', self.geometry_data)
+        self.entity_manager.register('material_properties', self.material_properties)
+        self.entity_manager.register('medium_properties', self.medium_properties)
+
+        debug_print('AcousticEngine: acoustic scene loaded...')
+
+        combos = []
+        for i in range(len(config.sources)):
+            for j in range(len(config.outputs)):
+                combos.append([config.sources[i].idx, config.outputs[j].idx])
+        tasks = [self._add_solvers(combo) for combo in combos]
+        compute(*tasks)
+           
+        debug_print('AcousticEngine: wave propagator engine ready...')
 
     def _initialize_scene(self):
         """Initialize the acoustic domain scene."""
@@ -297,7 +321,7 @@ class AcousticEngine:
             scene_info=scene_info
         )
 
-    def _initialize_objects(self):
+    def _initialize_objects(self, frame_idx: int):
         """Initialize scene objects."""
         config = self.entity_manager.get('config')
         frequency_bands = self.entity_manager.get('frequency_bands')
@@ -306,7 +330,7 @@ class AcousticEngine:
 
         for key in objects:
             obj_config = objects[key].config_obj
-            vertices, vertex_normals, faces = objects[key].get_data(-1)
+            vertices, vertex_normals, faces = objects[key].get_data(frame_idx)
 
             self.geometry_data.mesh_info = np.append(self.geometry_data.mesh_info, vertices[faces], axis=0)
             self.geometry_data.scene_info = np.append(self.geometry_data.scene_info, np.full((vertices[faces].shape[0],), [obj_config.idx], dtype=np.int32))
