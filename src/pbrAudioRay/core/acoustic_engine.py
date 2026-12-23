@@ -31,6 +31,9 @@ from pbrAudioCommon import EntityManager
 from pbrAudioCommon import FrequencyBands
 from pbrAudioCommon import _mono_to_bands
 from pbrAudioCommon import debug_print, set_debug, set_debug_prefix
+
+from pbrAudioStorage import StorageEngine
+
 from ..lib.acoustic_object import AcousticObject
 from ..lib.geometry_data import GeometryData
 from ..lib.medium_properties import MediumProperties
@@ -40,6 +43,7 @@ from ..lib.ambisonic_ir_interpolator import AmbisonicIRInterpolator
 
 from ..sources.spherical_source import SphericalSource
 from ..sources.planar_source import PlanarSource
+from ..sources.object_source import ObjectSource
 
 from ..engine.wave_propagator import WavePropagator
 
@@ -52,6 +56,7 @@ from ..outputs.figure8_output import Figure8Output
 @dataclass
 class AcousticEngine:
     entity_manager: EntityManager
+    storage_engine: StorageEngine = None
 
     def __post_init__(self):
         config = self.entity_manager.get('config')
@@ -59,8 +64,13 @@ class AcousticEngine:
         set_debug(config.system.debug)
         set_debug_prefix(self.__class__.__name__)
 
+        self.storage_engine = StorageEngine(self.entity_manager)
+        debug_print("StorageEngine initialized.")
+
         frequency_bands = FrequencyBands(self.entity_manager)
         self.entity_manager.register('frequency_bands', frequency_bands)
+
+        self._register_storage_schema()
 
         tasks = [self._add_source(source) for source in config.sources]
         tasks += [self._add_object(obj) for obj in config.objects]
@@ -91,6 +101,51 @@ class AcousticEngine:
         compute(*tasks)
 
         debug_print('AcousticEngine: wave propagator engine ready...')
+
+    def _register_storage_schema(self):
+        """
+        Registers the data schema for acoustic rendering engine tracks with the StorageEngine.
+        This defines how the data is organized on the graph.
+        """
+        debug_print("Registering storage schema for AcousticEngine tracks...")
+        config = self.entity_manager.get('config')
+        track_names = ['audio_data']
+        absolute_sample_idx = config.system.sample_rate * (config.system.start_frame - 1)/self.sfps
+
+        # default_behaviors/kinds = [ collection, engine, object, track, signal ]
+        default_behaviors = {
+            'collection': 'none',
+            'engine': 'none',
+            'object': 'multi',
+            'track': 'multi',
+            'signal': 'merge'
+            }
+        default_kinds = {
+            'collection': 'multi-track',
+            'engine': 'multi-track',
+            'object': 'multi-track',
+            'track': 'multi-track',
+            'signal': 'multi-track',
+            }
+
+        self.storage_engine.register(
+            collection=config.acoustic_domain.name,
+            objs_type="sources",
+            engine=self.__class__.__name__,
+            track_group="audio-signal",
+            track_names=track_names,
+            signal_type="float32",
+            total_samples=int(self.total_samples),
+            absolute_sample_idx=absolute_sample_idx,
+            sample_rate=config.system.sample_rate,
+            bit_depth=config.system.bit_depth,
+            subtype='FLOAT',
+            metadata={'description': f'Audio-signal tracks from {self.__class__.__name__}'},
+            default_behaviors=default_behaviors,
+            default_kinds=default_kinds
+        )
+
+        debug_print("AcousticEngine Storage schema registered.")
 
     @delayed
     def _add_source(self, config):

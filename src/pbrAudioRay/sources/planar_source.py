@@ -20,12 +20,15 @@ import os
 import json
 import hashlib
 import numpy as np
+import soundfile as sf
 from typing import Tuple, List
 from dataclasses import dataclass, field
 from scipy.spatial.transform import Rotation
 
 from pbrAudioCommon import EntityManager
 from pbrAudioCommon import _cartesian_to_spherical, _load_pose
+
+from pbrAudioStorage import StorageEngine
 
 @dataclass
 class PlanarSource:
@@ -42,11 +45,19 @@ class PlanarSource:
         for src_config in config.sources:
             if src_config.idx == self.idx:
                 self.src_config = src_config
+                break
 
-        # ToDo: load self.src_config.audio_file to pbrAudioStorage
-        hash_input = [src_config.name, src_config.type, src_config.audio_file]
-        hash_str = json.dumps(hash_input, sort_keys=True)
-        self.audio_hash = hashlib.sha256(hash_str.encode()).hexdigest()
+#        hash_input = [src_config.name, src_config.type, src_config.audio_file]
+#        hash_str = json.dumps(hash_input, sort_keys=True)
+#        self.audio_hash = hashlib.sha256(hash_str.encode()).hexdigest()
+
+        # Load config.audio_file to pbrAudioStorage
+        # ToDo: use src_config.calibration to write DAG chains for audio signal to acoustic pressure conversion
+        storage_engine = StorageEngine(self.entity_manager)
+
+        audio_data, audio_info = self.read_audio(self.src_config.audio_file)
+        for ch_idx in range(audio_data.shape[1]):
+            storage_engine.write(collection=config.acoustic_domain.name, engine="AcousticEngine", obj_idx=self.src_config.idx, track_name='audio_data', audio_data=audio_data[ch_idx], sample_start=0, signal_name=ch_idx, metadata={'format': audio_info.format, 'sample_rate': audio_info.sample_rate, 'subtype': audio_info.subtype})
 
     def get_origins(self, frame_idx: int = 0):
         """Initialize rays origin"""
@@ -129,8 +140,19 @@ class PlanarSource:
         return directions.astype(np.float32)
 
     def get_energies(self, main_dir: np.ndarray, frame_idx: int = 0):
+        # ToDo: use src_config.spatial_freq_response to compute energies
+        config = self.entity_manager.get('config')
+        n_rays = config.system.number_of_rays
         return np.full((n_rays, 1), 1.0, dtype=np.float32)
 
-    def get_tracks(self):
-        """return tracks from pbrAudioStorage"""
-        pass
+    def read_audio(file_path):
+        try:
+            audio_data, sr = sf.read(file_path, dtype=np.float32, always_2d=True)
+            audio_info = sf.info(file_path)
+            return audio_data, audio_info
+        except sf.LibsndfileError as e:
+            print(f"Unsupported or unreadable audio file: {e}")
+            return None, None
+        except Exception as e:
+            print(f"Other error: {e}")
+            return None, None
