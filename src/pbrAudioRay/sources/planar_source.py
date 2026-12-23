@@ -53,8 +53,9 @@ class PlanarSource:
 
     def write_audio(self, frame_idx: int = None):
         # Load config.audio_file to pbrAudioStorage
-#        if not frame_idx == config.system.start_frame:
-        if not frame_idx == 0: # work with blender, with python?
+        config = self.entity_manager.get('config')
+
+        if not (frame_idx == 0 and config.system.start_frame == config.system.current_frame):
             return
 
         storage_engine = StorageEngine(self.entity_manager)
@@ -68,10 +69,6 @@ class PlanarSource:
         """Initialize rays origin"""
         config = self.entity_manager.get('config')
         n_rays = config.system.number_of_rays
-
-#        if frame_idx == config.system.start_frame:
-        if not frame_idx == 0: # work with blender, with python?
-            return np.zeros((0,3))
 
         positions, rotations = _load_pose(self.src_config)
         if self.src_config.static:

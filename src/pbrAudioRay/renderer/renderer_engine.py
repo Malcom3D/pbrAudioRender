@@ -198,7 +198,7 @@ class RendererEngine:
         if normalize:
             max_val = np.max(np.abs(decoded_audio))
             if max_val > 0:
-                stereo = decoded_audio / max_val
+                decoded_audio = decoded_audio / max_val
 
         # Save as WAV
         output_file = os.path.join(output_path, f"{track_name}_stereo.wav")
@@ -218,7 +218,7 @@ class RendererEngine:
         else:
             subtype = 'FLOAT'
 
-        sf.write(output_file, stereo.T, sample_rate, subtype=subtype)
+        sf.write(output_file, decoded_audio.T, sample_rate, subtype=subtype)
 
         debug_print(f"Saved stereo WAV: {output_file}")
 
