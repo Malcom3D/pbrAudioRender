@@ -55,8 +55,8 @@ class WavePropagator:
         if max_interactions > sys.getrecursionlimit():
             sys.setrecursionlimit(max_interactions*2)
 
-        # Initialize Ray data
-        self.ray_data = RayData()
+#        # Initialize Ray data
+#        self.ray_data = RayData()
 
         # Get scene data
         self.geometry_data = self.entity_manager.get('geometry_data')
@@ -71,6 +71,8 @@ class WavePropagator:
         n_bands = len(frequency_bands.get_bands())
 
         # finalize embree scene geometry and rays_data
+        # Initialize Ray data
+        self.ray_data = RayData()
         self._finalize_scene(frame_idx)
 
         tracer_task = []
