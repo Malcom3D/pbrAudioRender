@@ -66,6 +66,7 @@ class WavePropagator:
     @delayed
     def compute(self, frame_idx: int):
         """Compute impulse response for a single frame"""
+        config = self.entity_manager.get('config')
         frequency_bands = self.entity_manager.get('frequency_bands')
         n_bands = len(frequency_bands.get_bands())
 
