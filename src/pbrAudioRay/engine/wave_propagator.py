@@ -225,7 +225,7 @@ class WavePropagator:
 
         else:
             # No output_data: ir_length = 0
-            ir_length = sample_rate / sfps
+            ir_length = int(sample_rate / sfps)
             # Get ambisonic order for this output
             ambisonic_order = 1  # default
             for out_config in config.outputs:

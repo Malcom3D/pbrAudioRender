@@ -19,7 +19,7 @@
 import trimesh
 import numpy as np
 from dataclasses import dataclass
-from typing import List, Tuple
+from typing import List, Tuple, Optional
 from dask import delayed, compute
 
 # Configure Dask to use more threads
@@ -228,7 +228,9 @@ class AcousticEngine:
 
     def _renderer(self):
         config = self.entity_manager.get('config')
+
         debug_print('Renderer for', config.system.output_format, 'started')
+
         from ..renderer.renderer_engine import RendererEngine
         renderer_engine = RendererEngine(self.entity_manager)
         renderer_engine.process()
@@ -244,6 +246,8 @@ class AcousticEngine:
         interpolator.save_output()
         
     def _initialize(self, frame_idx: int):
+        config = self.entity_manager.get('config')
+
         self.geometry_data: Optional[GeometryData] = None
         self.material_properties: Optional[MaterialProperties] = None
         self.medium_properties: Optional[MediumProperties] = None
@@ -328,7 +332,7 @@ class AcousticEngine:
         objects = self.entity_manager.get('objects')
         n_bands = len(frequency_bands.get_bands())
 
-        for key in objects:
+        for key in objects.keys():
             obj_config = objects[key].config_obj
             vertices, vertex_normals, faces = objects[key].get_data(frame_idx)
 
