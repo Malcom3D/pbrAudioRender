@@ -69,9 +69,9 @@ class PlanarSource:
 
         # ToDo: use src_config.calibration to write DAG chains for audio signal to acoustic pressure conversion
         audio_data, audio_info = self._read_audio(self.src_config.audio_file)
-        for ch_idx in range(audio_data.shape[0]):
+        for ch_idx in range(audio_data.shape[1]):
             debug_print("write_audio", audio_data.shape, audio_data[ch_idx].shape, audio_data.dtype, np.count_nonzero(audio_data[ch_idx]))
-            storage_engine.write(collection=config.acoustic_domain.name, engine="AcousticEngine", obj_idx=self.src_config.idx, track_name='audio_data', audio_data=audio_data[ch_idx], sample_start=0, metadata={'format': audio_info.format, 'sample_rate': audio_info.samplerate, 'subtype': audio_info.subtype})
+            storage_engine.write(collection=config.acoustic_domain.name, engine="AcousticEngine", obj_idx=self.src_config.idx, track_name='audio_data', audio_data=audio_data[:,ch_idx], sample_start=0, metadata={'format': audio_info.format, 'sample_rate': audio_info.samplerate, 'subtype': audio_info.subtype})
 
     def get_origins(self, frame_idx: int = 0):
         """Initialize rays origin"""
@@ -163,7 +163,7 @@ class PlanarSource:
         try:
             audio_data, sr = sf.read(file_path, dtype=np.float32, always_2d=True)
             audio_info = sf.info(file_path)
-            return audio_data.T, audio_info
+            return audio_data, audio_info
         except sf.LibsndfileError as e:
             print(f"Unsupported or unreadable audio file: {e}")
             return None, None
