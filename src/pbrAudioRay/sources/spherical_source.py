@@ -59,11 +59,6 @@ class SphericalSource:
         config = self.entity_manager.get('config')
         debug_print('frame_idx', frame_idx, 'config.system.start_frame', config.system.start_frame, 'config.system.current_frame', config.system.current_frame)
         if not (frame_idx == 0 and config.system.start_frame == config.system.current_frame):
-            debug_print("StorageEngine for SphericalSource initialized for debug check")
-            storage_engine = StorageEngine(self.entity_manager)
-
-            track_data = storage_engine.read(collection=config.acoustic_domain.name, engine="AcousticEngine", obj_idx=self.src_config.idx, track_name='audio_data')
-            debug_print("SphericalSource write_audio debug check: track_data", track_data.shape, np.count_nonzero(track_data))
             debug_print('Audio already writed')
             return
 
@@ -72,9 +67,9 @@ class SphericalSource:
 
         # ToDo: use src_config.calibration to write DAG chains for audio signal to acoustic pressure conversion
         audio_data, audio_info = self._read_audio(self.src_config.audio_file)
-        for ch_idx in range(audio_data.shape[1]):
-            debug_print("write_audio", audio_data.shape, audio_data[ch_idx].shape, audio_data.dtype, np.count_nonzero(audio_data[ch_idx]))
-            storage_engine.write(collection=config.acoustic_domain.name, engine="AcousticEngine", obj_idx=self.src_config.idx, track_name='audio_data', audio_data=audio_data[:,ch_idx], sample_start=0, metadata={'format': audio_info.format, 'sample_rate': audio_info.samplerate, 'subtype': audio_info.subtype})
+        for ch_idx in range(audio_data.shape[0]):
+            debug_print("write_audio", audio_data.shape, audio_data[ch_idx].shape, audio_data.ndim, audio_data.dtype, np.count_nonzero(audio_data[ch_idx]))
+            storage_engine.write(collection=config.acoustic_domain.name, engine="AcousticEngine", obj_idx=self.src_config.idx, track_name='audio_data', audio_data=audio_data[ch_idx], sample_start=0, metadata={'format': audio_info.format, 'sample_rate': audio_info.samplerate, 'subtype': audio_info.subtype})
 
     def get_origins(self, frame_idx: int = 0):
         """Initialize rays origin"""
@@ -122,7 +117,7 @@ class SphericalSource:
         try:
             audio_data, sr = sf.read(file_path, dtype=np.float32, always_2d=True)
             audio_info = sf.info(file_path)
-            return audio_data, audio_info
+            return audio_data.T, audio_info
         except sf.LibsndfileError as e:
             print(f"Unsupported or unreadable audio file: {e}")
             return None, None

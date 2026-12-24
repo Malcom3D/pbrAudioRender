@@ -164,7 +164,6 @@ class AcousticEngine:
 
 #        for frame_idx in range(start_frame,end_frame): # absolute frame index
         for frame_idx in range(end_frame - start_frame):
-#            frame_idx += 1 # # for compatibility with render platform that start with frame 1 (see SphericalSource)
             self._compute_frame(frame_idx)
 
         self.render()
@@ -173,6 +172,11 @@ class AcousticEngine:
             self._renderer()
 
     def _compute_frame(self, frame_idx: int):
+        # remove old wave_propagators from entity manager
+        self.entity_manager.unregister('wave_propagators')
+        wave_propagators = self.entity_manager.get('wave_propagators')
+        debug_print('_compute_frame, remove old wave_propagators:', len(wave_propagators))
+        
         self._initialize(frame_idx)
         wave_propagators = self.entity_manager.get('wave_propagators')
         tasks = [wave_propagators[index].compute(frame_idx) for index in wave_propagators.keys()]
@@ -267,8 +271,8 @@ class AcousticEngine:
             for j in range(len(config.outputs)):
                 combos.append([config.sources[i].idx, config.outputs[j].idx])
         tasks = [self._add_solvers(combo) for combo in combos]
-        compute(*tasks)
-           
+        tasks_results = compute(*tasks)
+
         debug_print('AcousticEngine: wave propagator engine ready...')
 
     def _initialize_scene(self):
