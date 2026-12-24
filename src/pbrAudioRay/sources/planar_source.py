@@ -64,7 +64,7 @@ class PlanarSource:
             return
 
         storage_engine = StorageEngine(self.entity_manager)
-        debug_print("StorageEngine initialized.")
+        debug_print("StorageEngine PlanarSource initialized.")
 
         # ToDo: use src_config.calibration to write DAG chains for audio signal to acoustic pressure conversion
         audio_data, audio_info = self._read_audio(self.src_config.audio_file)

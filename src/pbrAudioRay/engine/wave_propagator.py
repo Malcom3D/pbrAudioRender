@@ -156,6 +156,10 @@ class WavePropagator:
                 source = sources[_idx]
                 break
 
+        # Write audio data to pbrAudioStorage if needed
+        source.write_audio(frame_idx)
+
+        # Set initial origins
         source_arr = source.get_origins(frame_idx)
         self.ray_data.origins = np.append(self.ray_data.origins, source_arr, axis=0)
                 
