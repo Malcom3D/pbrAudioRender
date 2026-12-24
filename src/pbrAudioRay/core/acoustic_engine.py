@@ -74,6 +74,7 @@ class AcousticEngine:
         self.entity_manager.register('frequency_bands', frequency_bands)
 
         self._register_storage_schema()
+        self._register_audiosource_storage_schema()
 
         tasks = [self._add_source(source) for source in config.sources]
         tasks += [self._add_object(obj) for obj in config.objects]
@@ -107,7 +108,7 @@ class AcousticEngine:
         Registers the data schema for acoustic rendering engine tracks with the StorageEngine.
         This defines how the data is organized on the graph.
         """
-        debug_print("Registering storage schema for AcousticEngine tracks...")
+        debug_print(f"Registering storage schema for {self.__class__.__name__} tracks...")
         config = self.entity_manager.get('config')
 
         fps = config.system.fps
@@ -154,7 +155,61 @@ class AcousticEngine:
             default_kinds=default_kinds
         )
 
-        debug_print("AcousticEngine Storage schema registered.")
+        debug_print(f"{self.__class__.__name__} Storage schema registered.")
+
+    def _register_audiosource_storage_schema(self):
+        """
+        Registers the data schema for acoustic rendering engine tracks with the StorageEngine.
+        This defines how the data is organized on the graph.
+        """
+        debug_print("Registering storage schema for AudioSource tracks...")
+        config = self.entity_manager.get('config')
+
+        fps = config.system.fps
+        fps_base = config.system.fps_base
+        subframes = config.system.subframes
+        sample_rate = config.system.sample_rate
+        sfps = ( fps / fps_base ) * subframes # subframes per seconds
+
+        total_samples = int(config.system.total_frames * sample_rate / sfps)
+
+        track_names = ['audio_data']
+        absolute_sample_idx = config.system.sample_rate * (config.system.start_frame - 1)/sfps
+
+        # default_behaviors/kinds = [ collection, engine, object, track, signal ]
+        default_behaviors = {
+            'collection': 'none',
+            'engine': 'none',
+            'object': 'multi',
+            'track': 'multi',
+            'signal': 'merge'
+            }
+        default_kinds = {
+            'collection': 'multi-track',
+            'engine': 'multi-track',
+            'object': 'multi-track',
+            'track': 'multi-track',
+            'signal': 'multi-track',
+            }
+
+        self.storage_engine.register(
+            collection=config.acoustic_domain.name,
+            objs_type="sources",
+            engine='AudioSource',
+            track_group="audio-signal",
+            track_names=track_names,
+            signal_type="float32",
+            total_samples=int(total_samples),
+            absolute_sample_idx=absolute_sample_idx,
+            sample_rate=config.system.sample_rate,
+            bit_depth=config.system.bit_depth,
+            subtype='FLOAT',
+            metadata={'description': f'Audio-signal tracks from {self.__class__.__name__}'},
+            default_behaviors=default_behaviors,
+            default_kinds=default_kinds
+        )
+
+        debug_print("AudioSource Storage schema registered.")
 
     def compute(self):
         config = self.entity_manager.get('config')
