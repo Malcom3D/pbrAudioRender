@@ -243,7 +243,7 @@ class AcousticEngine:
         convolved_audio = interpolator.smooth_convolve()
 
         # save convolved audio
-        interpolator.save_output()
+        #interpolator.save_output()
         
     def _initialize(self, frame_idx: int):
         config = self.entity_manager.get('config')

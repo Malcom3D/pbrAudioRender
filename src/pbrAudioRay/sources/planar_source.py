@@ -27,6 +27,7 @@ from scipy.spatial.transform import Rotation
 
 from pbrAudioCommon import EntityManager
 from pbrAudioCommon import _cartesian_to_spherical, _load_pose
+from pbrAudioCommon import debug_print, set_debug, set_debug_prefix
 
 from pbrAudioStorage import StorageEngine
 
@@ -42,6 +43,10 @@ class PlanarSource:
 
     def __post_init__(self): 
         config = self.entity_manager.get('config')
+
+        set_debug(config.system.debug)
+        set_debug_prefix(self.__class__.__name__)
+
         for src_config in config.sources:
             if src_config.idx == self.idx:
                 self.src_config = src_config
@@ -59,6 +64,7 @@ class PlanarSource:
             return
 
         storage_engine = StorageEngine(self.entity_manager)
+        debug_print("StorageEngine initialized.")
 
         # ToDo: use src_config.calibration to write DAG chains for audio signal to acoustic pressure conversion
         audio_data, audio_info = self._read_audio(self.src_config.audio_file)

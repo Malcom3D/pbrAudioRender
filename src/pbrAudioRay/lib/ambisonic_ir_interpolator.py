@@ -26,6 +26,8 @@ from pbrAudioCommon import EntityManager
 from pbrAudioCommon import _mono_to_bands
 from pbrAudioCommon import debug_print, set_debug, set_debug_prefix
 
+from pbrAudioStorage import StorageEngine
+
 from .ambisonic_convolver import AmbisonicTimeVaryingConvolver, MultibandAmbisonicConvolver
 
 @dataclass
@@ -43,6 +45,9 @@ class AmbisonicIRInterpolator:
 
         set_debug(config.system.debug)
         set_debug_prefix(self.__class__.__name__)
+
+        self.storage_engine = StorageEngine(self.entity_manager)
+        debug_print("StorageEngine initialized.")
 
         self.sample_rate = int(config.system.sample_rate)
         self.frequency_bands = self.entity_manager.get('frequency_bands')
@@ -69,7 +74,8 @@ class AmbisonicIRInterpolator:
         # Get source configuration
         for src_config in config.sources:
             if src_config.idx == source_idx:
-                self.audio_file = src_config.audio_file
+#                self.audio_file = src_config.audio_file
+                self.hash = src_config.hash
                 self.src_name = src_config.name
                 break
         
@@ -84,36 +90,62 @@ class AmbisonicIRInterpolator:
         self.convolver.load_ir_sequence(ir_path, source_idx, output_idx, config.system.start_frame, config.system.end_frame)
         
         # Initialize output buffer
-        if self.audio_file.endswith('.wav'):
-            audio_data, sr = sf.read(self.audio_file)
-        elif self.audio_file.endswith('.raw'):
-            audio_data, sr = sf.read(self.audio_file, channels=1, samplerate=self.sample_rate, subtype='FLOAT')
-        self.output_length = audio_data.shape[0] + self.convolver.max_ir_length - 1
+#        if self.audio_file.endswith('.wav'):
+#            audio_data, sr = sf.read(self.audio_file)
+#        elif self.audio_file.endswith('.raw'):
+#            audio_data, sr = sf.read(self.audio_file, channels=1, samplerate=self.sample_rate, subtype='FLOAT')
+#        self.output_length = audio_data.shape[0] + self.convolver.max_ir_length - 1
+#        self.output = None
+
+        total_samples = 0
+        storage_paths = self.storage_engine.solve_hash(self.hash)
+        for storage_path in storage_paths:
+            path_split = storage_path.split('/')
+            if not 'physicsEngine' in path_split[2]:
+                schema = self.storage_engine._backend.get_schema(collection=path_split[1], engine=path_split[2])
+                total_samples = max(schema.total_samples, total_samples)
+        self.output_length = total_samples + self.convolver.max_ir_length - 1
         self.output = None
     
     def smooth_convolve(self):
         """Perform time-varying multiband convolution."""
         # Read audio file
-        if self.audio_file.endswith('.wav'):
-            audio_data, sr = sf.read(self.audio_file)
-        elif self.audio_file.endswith('.raw'):
-            audio_data, sr = sf.read(self.audio_file, channels=1, samplerate=self.sample_rate, subtype='FLOAT')
+#        if self.audio_file.endswith('.wav'):
+#            audio_data, sr = sf.read(self.audio_file)
+#        elif self.audio_file.endswith('.raw'):
+#            audio_data, sr = sf.read(self.audio_file, channels=1, samplerate=self.sample_rate, subtype='FLOAT')
+
+        audio_tracks = {}
+        storage_paths = self.storage_engine.solve_hash(self.hash)
+        for storage_path in storage_paths:
+            path_split = storage_path.split('/')
+            if not 'physicsEngine' in path_split[2]:
+                tracks_list = self.storage_engine.list_tracks(collection=path_split[1], engine=path_split[2], obj_idx=path_split[3])
+                for track_path in tracks_list:
+                    _, collection, engine, obj_idx, track_name = tracks_list.split('/')
+                    track_meta = self.storage_engine.get_track_meta(collection=collection, engine=engine, obj_idx=obj_idx, track_name=track_name)
+                    audio_data = self.storage_engine.read(collection=collection, engine=engine, obj_idx=obj_idx, track_name=track_name, absolute=False)
+                    # audio_tracks[track_name] = {'sr': track_meta.sample_rate, 'audio_data': track_data}
+
+                    # Ensure mono
+                    if audio_data.ndim > 1:
+                        audio_data = np.mean(audio_data, axis=1)
         
-        # Ensure mono
-        if audio_data.ndim > 1:
-            audio_data = np.mean(audio_data, axis=1)
+                    # Resample if needed
+#                    if sr != self.sample_rate:
+#                        audio_data = resampy.resample(audio_data, sr, self.sample_rate)
+
+                    if track_meta.sample_rate != self.sample_rate:
+                        import resampy
+                        audio_data = resampy.resample(audio_data, track_meta.sample_rate, self.sample_rate)
         
-        # Resample if needed
-        if sr != self.sample_rate:
-            import resampy
-            audio_data = resampy.resample(audio_data, sr, self.sample_rate)
-        
-        # Perform convolution
-        self.output = self.convolver.convolve(audio_data)
-        
-        return self.output
+                    # Perform convolution
+                    self.output = self.convolver.convolve(audio_data)
+
+                    save_output(collection=collection, engine=engine, track_name=track_name)
+#                    return self.output
     
-    def save_output(self):
+    def save_output(self, collection: str, engine: str, track_name: str):
         """Save convolved audio to file."""
         if self.output is None:
             raise RuntimeError("No output to save. Call smooth_convolve() first.")
@@ -122,7 +154,7 @@ class AmbisonicIRInterpolator:
         render_path = config.system.render_path
         os.makedirs(render_path, exist_ok=True)
         
-        filename = f"{self.src_name}_{self.out_name}.wav"
+        filename = f"{collection}_{engine}_{track_name}_{self.src_name}_{self.out_name}.wav"
         filepath = os.path.join(render_path, filename)
         
         sf.write(filepath, self.output, self.sample_rate, subtype='FLOAT')
