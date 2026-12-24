@@ -57,7 +57,7 @@ class SphericalSource:
     def write_audio(self, frame_idx: int = None):
         # Load config.audio_file to pbrAudioStorage
         config = self.entity_manager.get('config')
-        if not (frame_idx == 1 and config.system.start_frame == config.system.current_frame):
+        if not (frame_idx == 0 and config.system.start_frame == config.system.current_frame):
             return
 
         storage_engine = StorageEngine(self.entity_manager)
