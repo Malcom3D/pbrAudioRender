@@ -131,9 +131,11 @@ class AmbisonicIRInterpolator:
                     debug_print('smooth_convolve: audio_data', audio_data.shape, np.count_nonzero(audio_data))
                     # audio_tracks[track_name] = {'sr': track_meta.sample_rate, 'audio_data': track_data}
 
-                    # Ensure mono
-                    if audio_data.ndim > 1:
-                        audio_data = np.mean(audio_data, axis=1)
+                    # Ensure mono and shape (n_samples,)
+                    if audio_data.shape[0] > 1:
+                        audio_data = np.mean(audio_data, axis=0)
+                    elif audio_data.shape[0] == 1:
+                        audio_data = audio_data.reshape(-1,)
         
                     # Resample if needed
 #                    if sr != self.sample_rate:
