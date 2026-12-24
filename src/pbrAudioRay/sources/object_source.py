@@ -27,6 +27,7 @@ from objectDispersion import RayDispersion
 
 from pbrAudioCommon import EntityManager
 from pbrAudioCommon import _cartesian_to_spherical, _load_pose
+from pbrAudioCommon import debug_print, set_debug, set_debug_prefix
 
 @dataclass
 class ObjectSource:
@@ -39,6 +40,9 @@ class ObjectSource:
     def __post_init__(self):
         config = self.entity_manager.get('config')
 
+        set_debug(config.system.debug)
+        set_debug_prefix(self.__class__.__name__)
+
         for src_config in config.sources:
             if src_config.idx == self.idx:
                 self.src_config = src_config
@@ -47,6 +51,7 @@ class ObjectSource:
 
     def write_audio(self, frame_idx: int = None):
         """audio already on the storage"""
+        debug_print('Audio already in storage')
         return
 
     def get_origins(self, frame_idx: int = 0):
@@ -73,8 +78,6 @@ class ObjectSource:
 
         _, _, energies = self.ray_dispersion.get_source_positions_and_rays(self.idx, frame_idx, n_rays)
 
-        return energies
+        debug_print('get_energies:', energies.shape)
 
-    def get_tracks(self):
-        """return tracks from pbrAudioStorage"""
-        pass
+        return energies
