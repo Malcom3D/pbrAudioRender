@@ -173,9 +173,10 @@ class AcousticEngine:
 
     def _compute_frame(self, frame_idx: int):
         # remove old wave_propagators from entity manager
-        self.entity_manager.unregister('wave_propagators')
-        wave_propagators = self.entity_manager.get('wave_propagators')
-        debug_print('_compute_frame, remove old wave_propagators:', len(wave_propagators))
+        wave_propagators = self.entity_manager.get('wave_propagators').copy()
+        for idx in wave_propagators.keys():
+            self.entity_manager.unregister('wave_propagators', idx)
+        debug_print('_compute_frame, remove old wave_propagators:', len(self.entity_manager.get('wave_propagators')))
         
         self._initialize(frame_idx)
         wave_propagators = self.entity_manager.get('wave_propagators')
