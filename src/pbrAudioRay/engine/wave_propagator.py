@@ -157,6 +157,7 @@ class WavePropagator:
                 break
 
         # Write audio data to pbrAudioStorage if needed
+        debug_print('_initialize_sources: source.write_audio', source_idx, frame_idx)
         source.write_audio(frame_idx)
 
         # Set initial origins

@@ -164,6 +164,7 @@ class AcousticEngine:
 
 #        for frame_idx in range(start_frame,end_frame): # absolute frame index
         for frame_idx in range(end_frame - start_frame):
+            frame_idx += 1 # # for compatibility with render platform that start with frame 1 (see SphericalSource)
             self._compute_frame(frame_idx)
 
         self.render()

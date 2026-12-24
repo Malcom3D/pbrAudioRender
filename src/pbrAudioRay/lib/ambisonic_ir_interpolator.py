@@ -100,10 +100,11 @@ class AmbisonicIRInterpolator:
         total_samples = 0
         storage_paths = self.storage_engine.solve_hash(self.hash)
         for storage_path in storage_paths:
-            path_split = storage_path.split('/')
-            if not 'physicsEngine' in path_split[2]:
-                schema = self.storage_engine._backend.get_schema(collection=path_split[1], engine=path_split[2])
+            _, collection, engine, obj_idx = storage_path.split('/')
+            if not 'physicsEngine' in engine:
+                schema = self.storage_engine._backend.get_schema(collection=collection, engine=engine)
                 total_samples = max(schema.total_samples, total_samples)
+                break
         self.output_length = total_samples + self.convolver.max_ir_length - 1
         self.output = None
     
@@ -118,13 +119,16 @@ class AmbisonicIRInterpolator:
         audio_tracks = {}
         storage_paths = self.storage_engine.solve_hash(self.hash)
         for storage_path in storage_paths:
-            path_split = storage_path.split('/')
-            if not 'physicsEngine' in path_split[2]:
-                tracks_list = self.storage_engine.list_tracks(collection=path_split[1], engine=path_split[2], obj_idx=path_split[3])
+            _, collection, engine, obj_idx = storage_path.split('/')
+            debug_print('smooth_convolve: collection', collection, 'engine', engine, 'obj_idx', obj_idx)
+            if not engine == 'physicsEngine':
+                tracks_list = self.storage_engine.list_tracks(collection=collection, engine=engine, obj_idx=obj_idx)
                 for track_path in tracks_list:
                     _, collection, engine, obj_idx, track_name = track_path.split('/')
+                    debug_print('smooth_convolve: collection', collection, 'engine', engine, 'obj_idx', obj_idx, 'track_name', track_name)
                     track_meta = self.storage_engine.get_track_meta(collection=collection, engine=engine, obj_idx=obj_idx, track_name=track_name)
                     audio_data = self.storage_engine.read(collection=collection, engine=engine, obj_idx=obj_idx, track_name=track_name, absolute=False)
+                    debug_print('smooth_convolve: audio_data', audio_data.shape, np.count_nonzero(audio_data))
                     # audio_tracks[track_name] = {'sr': track_meta.sample_rate, 'audio_data': track_data}
 
                     # Ensure mono
@@ -140,6 +144,7 @@ class AmbisonicIRInterpolator:
                         audio_data = resampy.resample(audio_data, track_meta.sample_rate, self.sample_rate)
         
                     # Perform convolution
+                    debug_print('smooth_convolve Perform convolution: audio_data', audio_data.shape, np.count_nonzero(audio_data))
                     self.output = self.convolver.convolve(audio_data)
 
                     self.save_output(collection=collection, engine=engine, track_name=track_name)
