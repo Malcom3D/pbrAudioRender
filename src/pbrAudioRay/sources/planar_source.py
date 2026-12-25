@@ -160,9 +160,13 @@ class PlanarSource:
         return np.full((n_rays, 1), 1.0, dtype=np.float32)
 
     def _read_audio(self, file_path: str):
+        config = self.entity_manager.get('config')
         try:
             audio_data, sr = sf.read(file_path, dtype=np.float32, always_2d=True)
             audio_info = sf.info(file_path)
+            if not audio_info.samplerate == config.system.sample_rate:
+                import resampy
+                audio_data = resampy.resample(audio_data, audio_info.samplerate, config.system.sample_rate, axis=1)
             return audio_data.T, audio_info
         except sf.LibsndfileError as e:
             print(f"Unsupported or unreadable audio file: {e}")

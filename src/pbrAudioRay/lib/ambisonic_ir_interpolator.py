@@ -141,9 +141,9 @@ class AmbisonicIRInterpolator:
 #                    if sr != self.sample_rate:
 #                        audio_data = resampy.resample(audio_data, sr, self.sample_rate)
 
-                    if track_meta.sample_rate != self.sample_rate:
-                        import resampy
-                        audio_data = resampy.resample(audio_data, track_meta.sample_rate, self.sample_rate)
+#                    if track_meta.sample_rate != self.sample_rate:
+#                        import resampy
+#                        audio_data = resampy.resample(audio_data, track_meta.sample_rate, self.sample_rate)
         
                     # Perform convolution
                     debug_print('smooth_convolve Perform convolution: audio_data', audio_data.shape, np.count_nonzero(audio_data))

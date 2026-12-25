@@ -16,14 +16,16 @@
 # along with pbrAudio.  If not, see <https://www.gnu.org/licenses/>.
 # SPDX-License-Identifier: GPL-3.0-or-later
 
+import os
 import numpy as np
 import numba as nb
+import soundfile as sf
 from numba import prange
 from dataclasses import dataclass, field
 from typing import List, Tuple, Optional
 from scipy.signal import fftconvolve
-import soundfile as sf
-import os
+
+from ..lib.ir_denoiser import IRDenoiser
 
 @dataclass
 class AmbisonicTimeVaryingConvolver:
@@ -96,7 +98,20 @@ class AmbisonicTimeVaryingConvolver:
         
         # Pad all IRs to same length for vectorized processing
         self._pad_irs_to_uniform_length()
+
+        # Denoise and reconstruct all IRs as sequence
+        self._irs_denoise()
         
+    def _irs_denoise(self):
+        denoiser = IRDenoiser()
+        ir_sequence = np.array(self.bands_irs.copy())
+        ir_sequence = np.transpose(ir_sequence, (0, 2, 1))
+        ir_sequence = denoiser.denoise_ir_sequence(ir_sequence)
+        ir_sequence = np.transpose(ir_sequence, (0, 2, 1))
+        self.bands_irs = []
+        for idx in ir_sequence.shape[0]:
+            self.bands_irs.append(ir_sequence[idx])
+
     def _pad_irs_to_uniform_length(self):
         """Pad all IRs to maximum length for SIMD-friendly processing."""
         for frame_idx in range(len(self.bands_irs)):
