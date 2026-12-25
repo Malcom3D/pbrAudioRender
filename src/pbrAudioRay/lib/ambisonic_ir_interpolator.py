@@ -127,7 +127,7 @@ class AmbisonicIRInterpolator:
                     _, collection, engine, obj_idx, track_name = track_path.split('/')
                     debug_print('smooth_convolve: collection', collection, 'engine', engine, 'obj_idx', obj_idx, 'track_name', track_name)
                     track_meta = self.storage_engine.get_track_meta(collection=collection, engine=engine, obj_idx=obj_idx, track_name=track_name)
-                    audio_data = self.storage_engine.read(collection=collection, engine=engine, obj_idx=obj_idx, track_name=track_name, absolute=False)
+                    audio_data = self.storage_engine.read(collection=collection, engine=engine, obj_idx=obj_idx, track_name=track_name, absolute=True)
                     debug_print('smooth_convolve: audio_data', audio_data.shape, np.count_nonzero(audio_data))
                     # audio_tracks[track_name] = {'sr': track_meta.sample_rate, 'audio_data': track_data}
 
