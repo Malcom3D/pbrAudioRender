@@ -403,7 +403,7 @@ class IRDenoiser:
         energy = np.abs(ir) ** 2
         
         # Compute Schroeder backward integration
-        edc = = np.cumsum(energy[::-1])[::-1]
+        edc = np.cumsum(energy[::-1])[::-1]
         edc_db = 10 * np.log10(edc + 1e-10)
         
         # Smooth EDC
