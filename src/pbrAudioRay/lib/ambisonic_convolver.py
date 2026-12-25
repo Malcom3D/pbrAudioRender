@@ -99,8 +99,8 @@ class AmbisonicTimeVaryingConvolver:
         # Pad all IRs to same length for vectorized processing
         self._pad_irs_to_uniform_length()
 
-        # Denoise and reconstruct all IRs as sequence
-        self._irs_denoise()
+#        # Denoise and reconstruct all IRs as sequence
+#        self._irs_denoise()
         
     def _irs_denoise(self):
         # Prepare sequence for ir_denoiser

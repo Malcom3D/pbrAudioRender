@@ -162,7 +162,7 @@ class AcousticEngine:
         Registers the data schema for acoustic rendering engine tracks with the StorageEngine.
         This defines how the data is organized on the graph.
         """
-        debug_print("Registering storage schema for AudioSource tracks...")
+        debug_print("Registering storage schema for AudioSources tracks...")
         config = self.entity_manager.get('config')
 
         fps = config.system.fps
@@ -195,7 +195,7 @@ class AcousticEngine:
         self.storage_engine.register(
             collection=config.acoustic_domain.name,
             objs_type="sources",
-            engine='AudioSource',
+            engine='AudioSources',
             track_group="audio-signal",
             track_names=track_names,
             signal_type="float32",
@@ -209,7 +209,7 @@ class AcousticEngine:
             default_kinds=default_kinds
         )
 
-        debug_print("AudioSource Storage schema registered.")
+        debug_print("AudioSources Storage schema registered.")
 
     def compute(self):
         config = self.entity_manager.get('config')
