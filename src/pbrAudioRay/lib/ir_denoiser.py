@@ -185,7 +185,7 @@ class IRDenoiser:
         """
         Smooth across frequency bands to reduce spectral spikiness.
         """
-        n_frames, n_channels, n_samples = ir_sequencesequence.shape
+        n_frames, n_channels, n_samples = ir_sequence.shape
         
         if n_channels < 2:
             return ir_sequence
@@ -275,9 +275,7 @@ class IRDenoiser:
         
         return ir_sequence
     
-    def _apply_reverberation_envelope(self, 
-                                     ir_sequence: np.ndarray,
-                                     sample_rate: int) -> np.ndarray:
+    def _apply_reverberation_envelope(self, ir_sequence: np.ndarray, sample_rate: int) -> np.ndarray:
         """
         Apply smooth exponential decay envelope to enforce physical plausibility.
         """
@@ -380,9 +378,7 @@ class IRDenoiser:
         # Reconstruct phase
         if self.use_phase_preservation:
             # Use original phases where available, interpolate elsewhere
-            phase_interp = np.interp(np.arange(n_samples), 
-                                    np.round(delays * sample_rate).astype(int),
-                                    phases)
+            phase_interp = np.interp(np.arange(n_samples), np.round(delays * sample_rate).astype(int), phases)
             ir_final = ir_denoised * np.exp(1j * phase_interp)
         else:
             ir_final = ir_denoised

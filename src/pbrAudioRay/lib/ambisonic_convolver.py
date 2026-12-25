@@ -103,13 +103,17 @@ class AmbisonicTimeVaryingConvolver:
         self._irs_denoise()
         
     def _irs_denoise(self):
-        denoiser = IRDenoiser()
+        # Prepare sequence for ir_denoiser
         ir_sequence = np.array(self.bands_irs.copy())
         ir_sequence = np.transpose(ir_sequence, (0, 2, 1))
+
+        denoiser = IRDenoiser()
         ir_sequence = denoiser.denoise_ir_sequence(ir_sequence)
         ir_sequence = np.transpose(ir_sequence, (0, 2, 1))
+
+        # Prepare sequence for _time_varing_convolve
         self.bands_irs = []
-        for idx in ir_sequence.shape[0]:
+        for idx in range(ir_sequence.shape[0]):
             self.bands_irs.append(ir_sequence[idx])
 
     def _pad_irs_to_uniform_length(self):
