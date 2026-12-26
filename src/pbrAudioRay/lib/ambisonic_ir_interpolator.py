@@ -49,6 +49,9 @@ class AmbisonicIRInterpolator:
         self.storage_engine = StorageEngine(self.entity_manager)
         debug_print("StorageEngine initialized.")
 
+        render_path = config.system.render_path
+        os.makedirs(render_path, exist_ok=True)
+
         self.sample_rate = int(config.system.sample_rate)
         self.frequency_bands = self.entity_manager.get('frequency_bands')
         self.n_bands = len(self.frequency_bands.get_bands())
@@ -158,8 +161,6 @@ class AmbisonicIRInterpolator:
             raise RuntimeError("No output to save. Call smooth_convolve() first.")
         
         config = self.entity_manager.get('config')
-        render_path = config.system.render_path
-        os.makedirs(render_path, exist_ok=True)
         
         filename = f"{collection}_{engine}_{track_name}_{self.src_name}_{self.out_name}.wav"
         filepath = os.path.join(render_path, filename)

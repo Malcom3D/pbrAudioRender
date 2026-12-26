@@ -69,7 +69,7 @@ class SphericalSource:
         debug_print("StorageEngine for SphericalSource initialized.")
 
         # ToDo: use src_config.calibration to write DAG chains for audio signal to acoustic pressure conversion
-        audio_data, audio_info = self._read_audio(self.src_config.audio_file)
+        audio_data, audio_info = self._read_audio(self.src_config.audio_file, bands_idx)
         for ch_idx in range(audio_data.shape[0]):
             debug_print("write_audio", audio_data.shape, audio_data[ch_idx].shape, audio_data.ndim, audio_data.dtype, np.count_nonzero(audio_data[ch_idx]))
             storage_engine.write(collection=config.acoustic_domain.name, engine="AudioSources", obj_idx=self.src_config.idx, track_name='audio_data', audio_data=audio_data[ch_idx], sample_start=0, metadata={'format': audio_info.format, 'sample_rate': audio_info.samplerate, 'subtype': audio_info.subtype})
