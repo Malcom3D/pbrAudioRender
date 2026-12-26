@@ -45,6 +45,9 @@ class SphericalSource:
         set_debug(config.system.debug)
         set_debug_prefix(self.__class__.__name__)
 
+        self.frequency_bands = self.entity_manager.get('frequency_bands')
+        self.n_bands = len(self.frequency_bands.get_bands())
+
         for src_config in config.sources:
             if src_config.idx == self.idx:
                 self.src_config = src_config
@@ -54,7 +57,7 @@ class SphericalSource:
 #        hash_str = json.dumps(hash_input, sort_keys=True)
 #        self.audio_hash = hashlib.sha256(hash_str.encode()).hexdigest()
 
-    def write_audio(self, frame_idx: int = None):
+    def write_audio(self, frame_idx: int = None, bands_idx: int):
         # Load config.audio_file to pbrAudioStorage
         config = self.entity_manager.get('config')
         debug_print('frame_idx', frame_idx, 'config.system.start_frame', config.system.start_frame, 'config.system.current_frame', config.system.current_frame)
@@ -71,7 +74,7 @@ class SphericalSource:
             debug_print("write_audio", audio_data.shape, audio_data[ch_idx].shape, audio_data.ndim, audio_data.dtype, np.count_nonzero(audio_data[ch_idx]))
             storage_engine.write(collection=config.acoustic_domain.name, engine="AudioSources", obj_idx=self.src_config.idx, track_name='audio_data', audio_data=audio_data[ch_idx], sample_start=0, metadata={'format': audio_info.format, 'sample_rate': audio_info.samplerate, 'subtype': audio_info.subtype})
 
-    def get_origins(self, frame_idx: int = 0):
+    def get_origins(self, frame_idx: int = 0, bands_idx: int):
         """Initialize rays origin"""
         config = self.entity_manager.get('config')
         n_rays = config.system.number_of_rays
@@ -84,7 +87,7 @@ class SphericalSource:
 
         return np.full((n_rays, 3), [position], dtype=np.float32)
 
-    def get_directions(self, main_dir: np.ndarray, frame_idx: int = 0):
+    def get_directions(self, main_dir: np.ndarray, frame_idx: int = 0, bands_idx: int):
         """Initialize ray directions using Fibonacci sphere distribution."""
         config = self.entity_manager.get('config')
         n_rays = config.system.number_of_rays
@@ -107,13 +110,13 @@ class SphericalSource:
 
         return directions
 
-    def get_energies(self, main_dir: np.ndarray, frame_idx: int = 0):
+    def get_energies(self, main_dir: np.ndarray, frame_idx: int = 0, bands_idx: int):
         # ToDo: use src_config.spatial_freq_response to compute energies
         config = self.entity_manager.get('config')
         n_rays = config.system.number_of_rays
         return np.full((n_rays, 1), 1.0, dtype=np.float32)
 
-    def _read_audio(self, file_path: str):
+    def _read_audio(self, file_path: str, bands_idx: int):
         config = self.entity_manager.get('config')
         try:
             audio_data, sr = sf.read(file_path, dtype=np.float32, always_2d=True)

@@ -43,40 +43,43 @@ class ObjectSource:
         set_debug(config.system.debug)
         set_debug_prefix(self.__class__.__name__)
 
+        self.frequency_bands = self.entity_manager.get('frequency_bands')
+        self.n_bands = len(self.frequency_bands.get_bands())
+
         for src_config in config.sources:
             if src_config.idx == self.idx:
                 self.src_config = src_config
 
         self.ray_dispersion = RayDispersion(self.entity_manager)
 
-    def write_audio(self, frame_idx: int = None):
+    def write_audio(self, frame_idx: int = None, bands_idx: int):
         """audio already on the storage"""
         debug_print('Audio already in storage')
         return
 
-    def get_origins(self, frame_idx: int = 0):
+    def get_origins(self, frame_idx: int = 0, bands_idx: int):
         """Initialize ray origins using pbrAudioDispersion ObjectDispersion module."""
         config = self.entity_manager.get('config')
         n_rays = config.system.number_of_rays
-        source_origins, _, _ = self.ray_dispersion.get_source_positions_and_rays(self.idx, frame_idx, n_rays)
+        source_origins, _, _ = self.ray_dispersion.get_source_positions_and_rays(self.idx, frame_idx, bands_idx, n_rays)
 
         return source_origins
 
-    def get_directions(self, main_dir: np.ndarray, frame_idx: int = 0):
+    def get_directions(self, main_dir: np.ndarray, frame_idx: int = 0, bands_idx: int):
         """Initialize ray directions using pbrAudioDispersion ObjectDispersion module."""
         config = self.entity_manager.get('config')
         n_rays = config.system.number_of_rays
 
-        _, directions, _ = self.ray_dispersion.get_source_positions_and_rays(self.idx, frame_idx, n_rays)
+        _, directions, _ = self.ray_dispersion.get_source_positions_and_rays(self.idx, frame_idx, bands_idx, n_rays)
 
         return directions
 
-    def get_energies(self, main_dir: np.ndarray, frame_idx: int = 0):
+    def get_energies(self, main_dir: np.ndarray, frame_idx: int = 0, bands_idx: int):
         """Initialize ray energies using pbrAudioDispersion ObjectDispersion module."""
         config = self.entity_manager.get('config')
         n_rays = config.system.number_of_rays
 
-        _, _, energies = self.ray_dispersion.get_source_positions_and_rays(self.idx, frame_idx, n_rays)
+        _, _, energies = self.ray_dispersion.get_source_positions_and_rays(self.idx, frame_idx, bands_idx, n_rays)
 
         debug_print('get_energies:', energies.shape)
 

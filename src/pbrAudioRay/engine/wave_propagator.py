@@ -73,10 +73,10 @@ class WavePropagator:
         # finalize embree scene geometry and rays_data
         # Initialize Ray data
         self.ray_data = RayData()
-        self._finalize_scene(frame_idx)
 
         tracer_task = []
         for bands_idx in range(n_bands):
+            self._finalize_scene(frame_idx, bands_idx)
             ray_data = copy.deepcopy(self.ray_data)
             ray_data.bands_idx = bands_idx
             ray_tracer = AcousticRayTracer(self.entity_manager, self.geometry_data, self.material_properties, self.medium_properties, ray_data)
@@ -89,13 +89,13 @@ class WavePropagator:
             self._compute_and_save_ir(output_data, frame_idx)
             debug_print(f"Wave propagator {self.combo} bands_idx {output_data.bands_idx} ended")
 
-    def _finalize_scene(self, frame_idx):
+    def _finalize_scene(self, frame_idx: int, bands_idx: int):
         # init output before source
         source_idx, output_idx = self.combo
-        self._initialize_outputs(output_idx, frame_idx)
-        self._initialize_sources(source_idx, frame_idx)
+        self._initialize_outputs(output_idx, frame_idx, bands_idx)
+        self._initialize_sources(source_idx, frame_idx, bands_idx)
 
-    def _initialize_outputs(self, output_idx: int, frame_idx: int):
+    def _initialize_outputs(self, output_idx: int, frame_idx: int, bands_idx: int):
         """Initialize output positions and geometry."""
         config = self.entity_manager.get('config')
         frequency_bands = self.entity_manager.get('frequency_bands')
@@ -145,7 +145,7 @@ class WavePropagator:
                 setattr(self.material_properties, f'{prop_name}_coeffs', np.append(coeffs, new_coeffs, axis=0))
                 setattr(self.material_properties, f'{prop_name}_phases', np.append(phases, new_phases, axis=0))
 
-    def _initialize_sources(self, source_idx: int, frame_idx: int):
+    def _initialize_sources(self, source_idx: int, frame_idx: int, bands_idx: int):
         """Initialize source positions and directions."""
         config = self.entity_manager.get('config')
         sources = self.entity_manager.get('sources')
@@ -158,17 +158,17 @@ class WavePropagator:
 
         # Write audio data to pbrAudioStorage if needed
         debug_print('_initialize_sources: source.write_audio', source_idx, frame_idx)
-        source.write_audio(frame_idx)
+        source.write_audio(frame_idx, bands_idx)
 
         # Set initial origins
-        source_arr = source.get_origins(frame_idx)
+        source_arr = source.get_origins(frame_idx, bands_idx)
         self.ray_data.origins = np.append(self.ray_data.origins, source_arr, axis=0)
                 
         # Set initial directions towards destinations
         main_dir = self.ray_data.destinations[0] - self.ray_data.origins[0]
-        self.ray_data.directions = source.get_directions(main_dir, frame_idx)
+        self.ray_data.directions = source.get_directions(main_dir, frame_idx, bands_idx)
 
-        self.ray_data.energies = source.get_energies(main_dir, frame_idx)
+        self.ray_data.energies = source.get_energies(main_dir, frame_idx, bands_idx)
             
     def _compute_and_save_ir(self, output_data: Any, frame_idx: int):
         config = self.entity_manager.get('config')
