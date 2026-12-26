@@ -57,7 +57,7 @@ class SphericalSource:
 #        hash_str = json.dumps(hash_input, sort_keys=True)
 #        self.audio_hash = hashlib.sha256(hash_str.encode()).hexdigest()
 
-    def write_audio(self, frame_idx: int = None, bands_idx: int):
+    def write_audio(self, frame_idx: int, bands_idx: int):
         # Load config.audio_file to pbrAudioStorage
         config = self.entity_manager.get('config')
         debug_print('frame_idx', frame_idx, 'config.system.start_frame', config.system.start_frame, 'config.system.current_frame', config.system.current_frame)

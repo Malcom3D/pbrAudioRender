@@ -52,12 +52,12 @@ class ObjectSource:
 
         self.ray_dispersion = RayDispersion(self.entity_manager)
 
-    def write_audio(self, frame_idx: int = None, bands_idx: int):
+    def write_audio(self, frame_idx: int, bands_idx: int):
         """audio already on the storage"""
         debug_print('Audio already in storage')
         return
 
-    def get_origins(self, frame_idx: int = 0, bands_idx: int):
+    def get_origins(self, frame_idx: int, bands_idx: int):
         """Initialize ray origins using pbrAudioDispersion ObjectDispersion module."""
         config = self.entity_manager.get('config')
         n_rays = config.system.number_of_rays
@@ -65,7 +65,7 @@ class ObjectSource:
 
         return source_origins
 
-    def get_directions(self, main_dir: np.ndarray, frame_idx: int = 0, bands_idx: int):
+    def get_directions(self, main_dir: np.ndarray, frame_idx: int, bands_idx: int):
         """Initialize ray directions using pbrAudioDispersion ObjectDispersion module."""
         config = self.entity_manager.get('config')
         n_rays = config.system.number_of_rays
@@ -74,7 +74,7 @@ class ObjectSource:
 
         return directions
 
-    def get_energies(self, main_dir: np.ndarray, frame_idx: int = 0, bands_idx: int):
+    def get_energies(self, main_dir: np.ndarray, frame_idx: int, bands_idx: int):
         """Initialize ray energies using pbrAudioDispersion ObjectDispersion module."""
         config = self.entity_manager.get('config')
         n_rays = config.system.number_of_rays
