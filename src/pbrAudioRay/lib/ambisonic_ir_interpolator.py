@@ -50,7 +50,7 @@ class AmbisonicIRInterpolator:
         debug_print("StorageEngine initialized.")
 
         self.render_path = config.system.render_path
-        os.makedirs(render_path, exist_ok=True)
+        os.makedirs(self.render_path, exist_ok=True)
 
         self.sample_rate = int(config.system.sample_rate)
         self.frequency_bands = self.entity_manager.get('frequency_bands')

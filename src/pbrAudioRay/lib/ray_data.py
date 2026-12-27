@@ -22,6 +22,8 @@ from dataclasses import dataclass, field
 @dataclass
 class RayData:
     """Holds ray tracing data."""
+    source_idx: int = None
+    output_idx: int = None
     bands_idx: int = None
     origins: np.ndarray = field(default_factory=lambda: np.zeros((0, 3), dtype=np.float32))
     directions: np.ndarray = field(default_factory=lambda: np.zeros((0, 3), dtype=np.float32))

@@ -72,7 +72,8 @@ class WavePropagator:
 
         # finalize embree scene geometry and rays_data
         # Initialize Ray data
-        self.ray_data = RayData()
+        source_idx, output_idx = self.combo
+        self.ray_data = RayData(source_idx=source_idx, output_idx=output_idx)
 
         tracer_task = []
         for bands_idx in range(n_bands):
