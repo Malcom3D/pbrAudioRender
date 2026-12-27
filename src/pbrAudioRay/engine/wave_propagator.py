@@ -161,15 +161,21 @@ class WavePropagator:
         debug_print('_initialize_sources: source.write_audio', source_idx, frame_idx)
         source.write_audio(frame_idx, bands_idx)
 
+        # Comodity var assignment
+        debug_print('_initialize_sources: listener_position', self.ray_data.destinations.shape)
+        listener_position = self.ray_data.destinations
+
         # Set initial origins
-        source_arr = source.get_origins(frame_idx, bands_idx)
+        # ToDo: pass listener position to compute main direction self.ray_data.destinations
+        source_arr = source.get_origins(listener_position, frame_idx, bands_idx)
         self.ray_data.origins = np.append(self.ray_data.origins, source_arr, axis=0)
                 
         # Set initial directions towards destinations
-        main_dir = self.ray_data.destinations[0] - self.ray_data.origins[0]
-        self.ray_data.directions = source.get_directions(main_dir, frame_idx, bands_idx)
+        # ToDo: pass listener position to compute main direction self.ray_data.destinations
+#        main_dir = self.ray_data.destinations[0] - self.ray_data.origins[0]
+        self.ray_data.directions = source.get_directions(listener_position, frame_idx, bands_idx)
 
-        self.ray_data.energies = source.get_energies(main_dir, frame_idx, bands_idx)
+        self.ray_data.energies = source.get_energies(listener_position, frame_idx, bands_idx)
             
     def _compute_and_save_ir(self, output_data: Any, frame_idx: int):
         config = self.entity_manager.get('config')

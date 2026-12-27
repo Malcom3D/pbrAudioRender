@@ -57,29 +57,29 @@ class ObjectSource:
         debug_print('Audio already in storage')
         return
 
-    def get_origins(self, frame_idx: int, bands_idx: int):
+    def get_origins(self, listener_position: np.ndarray, frame_idx: int, bands_idx: int):
         """Initialize ray origins using pbrAudioDispersion ObjectDispersion module."""
         config = self.entity_manager.get('config')
         n_rays = config.system.number_of_rays
-        source_origins, _, _ = self.ray_dispersion.get_source_positions_and_rays(self.idx, frame_idx, bands_idx, n_rays)
+        source_origins, _, _ = self.ray_dispersion.get_source_positions_and_rays(self.idx, listener_position, frame_idx, bands_idx, n_rays)
 
         return source_origins
 
-    def get_directions(self, main_dir: np.ndarray, frame_idx: int, bands_idx: int):
+    def get_directions(self, listener_position: np.ndarray, frame_idx: int, bands_idx: int):
         """Initialize ray directions using pbrAudioDispersion ObjectDispersion module."""
         config = self.entity_manager.get('config')
         n_rays = config.system.number_of_rays
 
-        _, directions, _ = self.ray_dispersion.get_source_positions_and_rays(self.idx, frame_idx, bands_idx, n_rays)
+        _, directions, _ = self.ray_dispersion.get_source_positions_and_rays(self.idx, listener_position, frame_idx, bands_idx, n_rays)
 
         return directions
 
-    def get_energies(self, main_dir: np.ndarray, frame_idx: int, bands_idx: int):
+    def get_energies(self, listener_position: np.ndarray, frame_idx: int, bands_idx: int):
         """Initialize ray energies using pbrAudioDispersion ObjectDispersion module."""
         config = self.entity_manager.get('config')
         n_rays = config.system.number_of_rays
 
-        _, _, energies = self.ray_dispersion.get_source_positions_and_rays(self.idx, frame_idx, bands_idx, n_rays)
+        _, _, energies = self.ray_dispersion.get_source_positions_and_rays(self.idx, listener_position, frame_idx, bands_idx, n_rays)
 
         debug_print('get_energies:', energies.shape)
 

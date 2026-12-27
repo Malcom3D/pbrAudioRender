@@ -76,7 +76,7 @@ class PlanarSource:
             debug_print("write_audio", audio_data.shape, audio_data[ch_idx].shape, audio_data.ndim, audio_data.dtype, np.count_nonzero(audio_data[ch_idx]))
             storage_engine.write(collection=config.acoustic_domain.name, engine="AudioSources", obj_idx=self.src_config.idx, track_name='audio_data', audio_data=audio_data[ch_idx], sample_start=0, metadata={'format': audio_info.format, 'sample_rate': audio_info.samplerate, 'subtype': audio_info.subtype})
 
-    def get_origins(self, frame_idx: int = None, bands_idx: int = None):
+    def get_origins(self, listener_position: np.ndarray, frame_idx: int = None, bands_idx: int = None):
         """Initialize rays origin"""
         config = self.entity_manager.get('config')
         n_rays = config.system.number_of_rays
@@ -99,7 +99,7 @@ class PlanarSource:
 
         return self.origins
 
-    def get_directions(self, main_dir: np.ndarray = None, frame_idx: int = None, bands_idx: int = None):
+    def get_directions(self, listener_position: np.ndarray = None, frame_idx: int = None, bands_idx: int = None):
         """Initialize ray directions"""
         config = self.entity_manager.get('config')
         n_rays = config.system.number_of_rays
@@ -156,7 +156,7 @@ class PlanarSource:
 
         return directions.astype(np.float32)
 
-    def get_energies(self, main_dir: np.ndarray = None, frame_idx: int = None, bands_idx: int = None):
+    def get_energies(self, listener_position: np.ndarray = None, frame_idx: int = None, bands_idx: int = None):
         # ToDo: use src_config.spatial_freq_response to compute energies
         config = self.entity_manager.get('config')
         n_rays = config.system.number_of_rays
