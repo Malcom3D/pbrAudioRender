@@ -85,7 +85,7 @@ class InterfaceManager:
 
         # Save ray data
         if config.system.view_ray and self.ray_data.bands_idx == 0 and (self.frame_idx == 0 or self.frame_idx == config.system.start_frame):
-            self._save_ray_data(self.ray_data.origins, inters)
+            self._save_ray_data(self.ray_data.origins[ray_inter], inters)
 
         # Filter rays that intersect
         self._filter_intersected_rays(ray_inter, primID, inters)

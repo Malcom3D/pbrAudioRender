@@ -91,7 +91,7 @@ class IRDenoiser:
         denoised = self._apply_energy_threshold(denoised)
         
         # Step 6: Smooth with exponential decay envelope
-        denoised = self._apply_reverberation_envelope(denoised, sample_rate)
+#        denoised = self._apply_reverberation_envelope(denoised, sample_rate)
         
         return denoised.astype(np.float32)
     
@@ -307,7 +307,8 @@ class IRDenoiser:
                     
                     # Apply envelope to ensure smooth decay
                     scale = np.sqrt(target_envelope / (smoothed_energy / (np.max(smoothed_energy) + 1e-10) + 1e-10))
-                    scale = np.clip(scale, 0.1, 10.0)  # Limit scaling
+#                    scale = np.clip(scale, 0.1, 10.0)  # Limit scaling
+                    scale = np.clip(scale, 0.1, 1.0)  # Limit scaling
                     
                     ir_sequence[frame, ch, peak_idx:] *= scale
         

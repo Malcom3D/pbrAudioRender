@@ -43,6 +43,7 @@ from .lib.ray_data import RayData
 from .lib.output_data import OutputData
 from .lib.ambisonic_ir_interpolator import AmbisonicIRInterpolator
 from .lib.ambisonic_decoder import AmbisonicDecoder
+from .lib.ir_denoiser import IRDenoiser
 from .lib.geometry_data import GeometryData
 from .lib.material_properties import MaterialProperties
 from .lib.ambisonic_convolver import AmbisonicTimeVaryingConvolver
@@ -73,6 +74,7 @@ __all__ = [
     'OutputData',
     'AmbisonicIRInterpolator',
     'AmbisonicDecoder',
+    'IRDenoiser',
     'GeometryData',
     'MaterialProperties',
     'AmbisonicTimeVaryingConvolver',
