@@ -120,7 +120,7 @@ class AcousticEngine:
         total_samples = int(config.system.total_frames * sample_rate / sfps)
 
         track_names = ['audio_data']
-        absolute_sample_idx = config.system.sample_rate * (config.system.start_frame - 1)/sfps
+        absolute_sample_idx = config.system.sample_rate * (config.system.start_frame)/sfps
 
         # default_behaviors/kinds = [ collection, engine, object, track, signal ]
         default_behaviors = {
@@ -174,7 +174,7 @@ class AcousticEngine:
         total_samples = int(config.system.total_frames * sample_rate / sfps)
 
         track_names = ['audio_data']
-        absolute_sample_idx = config.system.sample_rate * (config.system.start_frame - 1)/sfps
+        absolute_sample_idx = config.system.sample_rate * (config.system.start_frame)/sfps
 
         # default_behaviors/kinds = [ collection, engine, object, track, signal ]
         default_behaviors = {
