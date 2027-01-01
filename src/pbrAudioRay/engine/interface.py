@@ -315,4 +315,4 @@ class InterfaceManager:
             self.output_data.delay = np.append(self.output_data.delay, self.ray_data.delay[output_mask], axis=0).astype(np.float32)
             self.output_data.origins = np.append(self.output_data.origins, self.ray_data.origins[output_mask], axis=0).astype(np.float32)
             self.output_data.directions = np.append(self.output_data.directions, self.ray_data.directions[output_mask], axis=0).astype(np.float32)
-            debug_print(f'Output: {np.count_nonzero(output_mask)}, 'f'{self.output_data.energies.shape[0]}')
+            debug_print(f'Output new: {np.count_nonzero(output_mask)}, total: {self.output_data.energies.shape[0]}')

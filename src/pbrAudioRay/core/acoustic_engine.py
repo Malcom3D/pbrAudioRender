@@ -226,6 +226,8 @@ class AcousticEngine:
         if not config.system.output_format == 'AMBISONIC':
             self._renderer()
 
+        self.entity_manager.dump()
+
     def _compute_frame(self, frame_idx: int):
         # remove old wave_propagators from entity manager
         wave_propagators = self.entity_manager.get('wave_propagators').copy()
