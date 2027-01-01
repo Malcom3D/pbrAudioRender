@@ -36,6 +36,7 @@ class ObjectSource:
     """
     entity_manager: EntityManager
     idx: int
+    parent_obj_idx: int
 
     def __post_init__(self):
         config = self.entity_manager.get('config')
@@ -49,6 +50,12 @@ class ObjectSource:
         for src_config in config.sources:
             if src_config.idx == self.idx:
                 self.src_config = src_config
+                break
+
+        for parent_obj_config in config.objects:
+            if self.src_config.hash == parent_obj_config.hash:
+                self.parent_obj_idx = parent_obj_config.idx
+                break
 
         self.ray_dispersion = RayDispersion(self.entity_manager)
 
@@ -61,7 +68,8 @@ class ObjectSource:
         """Initialize ray origins using pbrAudioDispersion ObjectDispersion module."""
         config = self.entity_manager.get('config')
         n_rays = config.system.number_of_rays
-        source_origins, _, _ = self.ray_dispersion.get_source_positions_and_rays(self.idx, listener_position, frame_idx, bands_idx, n_rays)
+#        source_origins, _, _ = self.ray_dispersion.get_source_positions_and_rays(self.idx, listener_position, frame_idx, bands_idx, n_rays)
+        source_origins, _, _ = self.ray_dispersion.get_source_positions_and_rays(self.parent_obj_idx, listener_position, frame_idx, bands_idx, n_rays)
 
         return source_origins
 
@@ -70,7 +78,8 @@ class ObjectSource:
         config = self.entity_manager.get('config')
         n_rays = config.system.number_of_rays
 
-        _, directions, _ = self.ray_dispersion.get_source_positions_and_rays(self.idx, listener_position, frame_idx, bands_idx, n_rays)
+#        _, directions, _ = self.ray_dispersion.get_source_positions_and_rays(self.idx, listener_position, frame_idx, bands_idx, n_rays)
+        _, directions, _ = self.ray_dispersion.get_source_positions_and_rays(self.parent_obj_idx, listener_position, frame_idx, bands_idx, n_rays)
 
         return directions
 
@@ -79,7 +88,8 @@ class ObjectSource:
         config = self.entity_manager.get('config')
         n_rays = config.system.number_of_rays
 
-        _, _, energies = self.ray_dispersion.get_source_positions_and_rays(self.idx, listener_position, frame_idx, bands_idx, n_rays)
+#        _, _, energies = self.ray_dispersion.get_source_positions_and_rays(self.idx, listener_position, frame_idx, bands_idx, n_rays)
+        _, _, energies = self.ray_dispersion.get_source_positions_and_rays(self.parent_obj_idx, listener_position, frame_idx, bands_idx, n_rays)
 
         debug_print('get_energies:', energies.shape)
 
