@@ -36,7 +36,6 @@ class ObjectSource:
     """
     entity_manager: EntityManager
     idx: int
-    parent_obj_idx: int = None
 
     def __post_init__(self):
         config = self.entity_manager.get('config')

@@ -69,7 +69,7 @@ class AmbisonicIRInterpolator:
         # Get output configuration
         for out_config in config.outputs:
             if out_config.idx == output_idx:
-                ambisonic_order = out_config.order
+                ambisonic_order = 0 if out_config.order is None else out_config.order
                 self.n_channels = (ambisonic_order + 1) ** 2
                 self.out_name = out_config.name
                 break
