@@ -242,7 +242,7 @@ class WavePropagator:
             ambisonic_order = 1  # default
             for out_config in config.outputs:
                 if out_config.idx == output_idx:
-                    ambisonic_order = out_config.order
+                    ambisonic_order = 0 if out_config.order is None else out_config.order
 
                     n_channels = (ambisonic_order + 1) ** 2
                     ambisonics_ir = np.zeros((n_channels, ir_length), dtype=np.float32)
